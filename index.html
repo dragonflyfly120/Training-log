@@ -21,7 +21,15 @@ button.danger:active{background:#48272b}
 .swipeOpen .swipeDefault{visibility:hidden}
 .exerciseActions{display:flex;align-items:center;gap:4px;flex-shrink:0}
 @media(prefers-reduced-motion:reduce){.swipeDelete{transition:none}}
-</style></head><body><main id="app"></main><nav class="nav" id="nav"></nav><script>
+.recordToolbar{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}
+.recordToolbar .iconButton{display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:var(--accent);background:#212721}
+.recordToolbar .iconButton:disabled{color:var(--muted);background:transparent;opacity:.5;cursor:default}
+.iconButton svg{width:21px;height:21px}
+.summaryActions{display:grid;gap:9px;margin-top:16px}
+.actionDialog{width:min(400px,calc(100% - 24px));margin:auto auto max(12px,env(safe-area-inset-bottom));padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--txt)}
+.actionDialog::backdrop{background:#0009}
+.actionDialog form,.actionDialog .stack{margin-top:10px}
+</style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
 const SEED={胸:['臥推 啞鈴 平板','臥推 啞鈴 上斜','胸推 器械 平板','胸推 器械 上斜','臥推 器械','臥推 史密斯 平板','臥推 史密斯 上斜','蝴蝶機夾胸'],背:['引體向上','滑輪下拉 寬握','滑輪下拉 窄握','水平划船 cable','器械划船 反手','器械下拉 反手','Tbar'],肩:['肩推 啞鈴','肩推 史密斯','肩推 器械','側飛鳥 啞鈴','側飛鳥 cable','側飛鳥 器械','蝴蝶機後飛鳥','面拉 cable'],手臂:['二頭 啞鈴','二頭 牧師椅','二頭 器械','三頭 直下 cable','三頭 過頭 cable'],腹:['跪姿捲腹 cable','懸吊捲腹','捲側腹','捲下腹','直捲腹 器械','側捲腹 器械']};
 const TYPES=['暖身組','正式組','超級組','遞減組'],KEY='training-log.v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},clone=o=>JSON.parse(JSON.stringify(o)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(Number(n).toFixed(2)).toString(),num=v=>Number(v)||0;
@@ -30,7 +38,7 @@ let db;try{db=JSON.parse(localStorage.getItem(KEY))||seed();if(db.version!==1)th
 let startDate=today(),startGym=db.selection.gym,historyView='calendar',month=today().slice(0,7),day='',editSessionId=null,editReturn='work',editBuffer=null,editGym=null,summaryReturn='history';
 if(db.draft?.editId){db.draft=null;}
 
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){err='無法儲存到本機，請先匯出備份。';return false}}
+function persist(){try{pruneDeletionHistory();localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){err='無法儲存到本機，請先匯出備份。';return false}}
 const $=id=>document.getElementById(id),lib=id=>db.lib.find(e=>e.id===id),available=(g,p)=>db.lib.filter(e=>e.gym===g&&(!p||e.part===p)&&!e.archived),sel=()=>db.selection;
 function ensureSelection(){let s=sel();if(!db.gyms.includes(s.gym))s.gym=db.gyms[0];if(!db.parts.includes(s.part))s.part=db.parts[0];let a=available(s.gym,s.part);if(!a.some(e=>e.id===s.exercise))s.exercise=a.find(e=>e.id===s.remember[s.gym+'|'+s.part])?.id||a[0]?.id||'';}
 function entry(id){let e=lib(id);return {exercise:id,name:e?.name||'',part:e?.part||'',unit:e?.unit||'kg',mode:e?.mode||'total',base:e?.base??0,load:e?.load??0,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:'',split:false,left:null,right:null};}
@@ -58,17 +66,84 @@ function leaveEdit(){let target=editReturn,id=editSessionId;editBuffer=null;edit
 function cancelEdit(){if(confirm('捨棄本次修改？'))leaveEdit()}
 function changeEditExercise(v){if(!lib(v))return;let x=lib(v);editBuffer.entries=editBuffer.entries.map(e=>({...e,exercise:v,name:x.name,part:x.part}));render()}
 function editPage(){let d=editBuffer,a=editingSession();if(!d||!a)return `<button onclick="show('home')">返回首頁</button>`;let index=a.sets.findIndex(x=>x.id===editId);return `<header><div><div class="eyebrow">EDIT SET</div><h1>修改訓練組別</h1><p class="muted">${esc(a.date)} · ${esc(a.gym)}</p><p class="muted">${esc(setDescription(a,index))}</p></div><button class="small" onclick="cancelEdit()">取消</button></header><div class="panel editNotice">正在修改已儲存的組別，不會新增組數。原始紀錄於儲存修改前保持不變。</div>${d.type!=='超級組'?`<div class="panel">${field('器材／動作',`<select onchange="changeEditExercise(this.value)">${options([...new Map([...[d.entries[0]].map(e=>[e.exercise,e.part+' · '+e.name]),...available(editGym).map(e=>[e.id,e.part+' · '+e.name])]).entries()],d.entries[0].exercise)}</select>`)}</div>`:''}${editor(d)}<button class="primary" onclick="saveSet()">儲存修改</button><div class="field"><button class="secondary danger" onclick="deleteEditingSet()">刪除此組</button></div><button class="secondary" onclick="cancelEdit()">取消修改</button>`}
+const DELETE_RETENTION_MS=24*60*60*1000;
+let deletionTimer;
+function pruneDeletionHistory(){
+  const saved=Array.isArray(db.deletionHistory)?db.deletionHistory:[];
+  db.deletionHistory=saved.filter(item=>item&&item.expiresAt>Date.now());
+}
+function findWorkout(id){
+  return db.active?.id===id?db.active:db.sessions.find(session=>session.id===id);
+}
+function sameRecord(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function pendingDeletion(undo){
+  const records=db.deletionHistory||[];
+  return undo?[...records].reverse().find(item=>!item.undone):records.find(item=>item.undone);
+}
+function canApplyDeletion(item,undo){
+  if(!item)return false;
+  const session=findWorkout(item.sessionId);
+  if(item.workout){
+    if(undo)return !session&&(!item.wasActive||!db.active);
+    return sameRecord(session,item.workout)&&(item.wasActive?
+      db.active===session&&sameRecord(db.draft,item.draft):db.sessions.includes(session));
+  }
+  return !!session&&item.changes.every(change=>{
+    const current=session.sets.find(set=>set.id===change.before.id)||null;
+    return sameRecord(current,undo?change.after:change.before);
+  });
+}
+function applyDeletion(item,undo){
+  if(item.workout){
+    if(item.wasActive){
+      db.active=undo?clone(item.workout):null;
+      db.draft=undo?clone(item.draft):null;
+    }else if(undo){
+      db.sessions.splice(item.index,0,clone(item.workout));
+    }else{
+      db.sessions=db.sessions.filter(session=>session.id!==item.sessionId);
+    }
+    return;
+  }
+  const session=findWorkout(item.sessionId);
+  for(const change of item.changes){
+    const index=session.sets.findIndex(set=>set.id===change.before.id);
+    const replacement=undo?change.before:change.after;
+    if(index>=0)session.sets.splice(index,1,...(replacement?[clone(replacement)]:[]));
+    else if(replacement){
+      const next=session.sets.findIndex(set=>set.id===change.nextId);
+      session.sets.splice(next<0?Math.min(change.index,session.sets.length):next,0,clone(replacement));
+    }
+  }
+}
+function saveDeletionChange(item,mode){
+  const undo=mode==='undo';
+  if(!canApplyDeletion(item,undo))return false;
+  const before=clone(db);
+  applyDeletion(item,undo);
+  if(mode==='new'){
+    db.deletionHistory=[...(db.deletionHistory||[]).filter(record=>!record.undone),item];
+  }else{
+    item.undone=undo;
+  }
+  if(persist())return true;
+  db=before;
+  alert(err);
+  return false;
+}
+function logDeletion(session,details){
+  return saveDeletionChange({sessionId:session.id,expiresAt:Date.now()+DELETE_RETENTION_MS,...details},'new');
+}
+function setDeletionChange(session,index,after=null){
+  return {before:session.sets[index],after,index,nextId:session.sets[index+1]?.id};
+}
 function removeSet(session,id){
   const index=session?.sets.findIndex(set=>set.id===id);
   if(index==null||index<0)return false;
   const set=session.sets[index];
   const detail=set.type==='超級組'?'同組的動作會一起刪除。':set.type==='遞減組'?'同組的降重階段會一起刪除。':'';
-  if(!confirm(`確定刪除「${setDescription(session,index)}」（${set.type}）？${detail}刪除後無法復原。`))return false;
-  session.sets.splice(index,1);
-  if(persist())return true;
-  session.sets.splice(index,0,set);
-  alert(err);
-  return false;
+  if(!confirm(`確定刪除「${setDescription(session,index)}」（${set.type}）？${detail}可在 24 小時內復原。`))return false;
+  return logDeletion(session,{changes:[setDeletionChange(session,index)]});
 }
 function deleteEditingSet(){if(removeSet(editingSession(),editId))leaveEdit()}
 function deleteSet(id,sessionId){
@@ -79,19 +154,48 @@ function deleteExerciseRecords(exerciseId,sessionId){
   const session=sessionId?db.sessions.find(s=>s.id===sessionId):db.active;
   if(!session)return;
   const exercise=group(session).find(item=>item.id===exerciseId);
-  if(!exercise||!confirm(`確定刪除本次訓練中「${exercise.name}」的全部 ${exercise.sets.size} 組？其他動作會保留。刪除後無法復原。`))return;
-  const previousSets=session.sets;
-  session.sets=previousSets.flatMap(set=>{
+  if(!exercise||!confirm(`確定刪除本次訓練中「${exercise.name}」的全部 ${exercise.sets.size} 組？其他動作會保留。可在 24 小時內復原。`))return;
+  const changes=[...exercise.sets].map(index=>{
+    const set=session.sets[index];
     const entries=set.entries.filter(entry=>entry.exercise!==exerciseId);
-    if(entries.length===set.entries.length)return [set];
-    return entries.length?[{...set,entries}]:[];
+    return setDeletionChange(session,index,entries.length?{...set,entries}:null);
   });
-  if(!persist()){
-    session.sets=previousSets;
-    alert(err);
+  if(logDeletion(session,{changes}))renderRecordChanges();
+}
+function replayDeletion(undo){
+  pruneDeletionHistory();
+  const item=pendingDeletion(undo);
+  if(!saveDeletionChange(item,undo?'undo':'redo')){
+    refreshDeletionControls();
     return;
   }
-  renderRecordChanges();
+  if(tab==='summary'&&!currentSummary())show(summaryReturn);
+  else if(tab==='work'&&!db.active)show('home');
+  else renderRecordChanges();
+  $('deletionStatus').textContent=undo?'已復原刪除':'已重做刪除';
+}
+function refreshDeletionControls(){
+  clearTimeout(deletionTimer);
+  const previousCount=db.deletionHistory?.length||0;
+  pruneDeletionHistory();
+  if(db.deletionHistory.length!==previousCount)persist();
+  for(const [id,undo] of [['undoDeletion',true],['redoDeletion',false]]){
+    const button=$(id);
+    if(!button)continue;
+    const item=pendingDeletion(undo);
+    button.disabled=!canApplyDeletion(item,undo);
+    button.title=item&&button.disabled?'此筆訓練的狀態已變更':button.getAttribute('aria-label');
+  }
+  const expiry=Math.min(...db.deletionHistory.map(item=>item.expiresAt));
+  if(Number.isFinite(expiry))deletionTimer=setTimeout(refreshDeletionControls,Math.max(1,expiry-Date.now()));
+}
+function mountDeletionControls(){
+  const header=app.querySelector('header');
+  if(header&&['home','history','work','summary'].includes(tab)){
+    const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>';
+    header.firstElementChild.insertAdjacentHTML('afterend',`<div class="recordToolbar" role="group" aria-label="刪除操作"><button type="button" id="undoDeletion" class="iconButton" aria-label="復原刪除" onclick="replayDeletion(true)">${icon}</button><button type="button" id="redoDeletion" class="iconButton" aria-label="重做刪除" onclick="replayDeletion(false)">${icon.replace('<path','<path transform="translate(24 0) scale(-1 1)"')}</button></div>`);
+  }
+  refreshDeletionControls();
 }
 function renderRecordChanges(){
   const openPanels=[...document.querySelectorAll('.exercise-summary[open]')].map(panel=>panel.dataset.exercise);
@@ -105,33 +209,16 @@ function renderRecordChanges(){
 }
 function deleteWorkout(inProgress){
   const session=inProgress?db.active:currentSummary();
-  if(!session||!confirm(`確定刪除 ${session.date} · ${session.gym} 的整次訓練（${session.sets.length} 組）？刪除後無法復原。`))return;
-  const sessions=db.sessions;
-  const draft=db.draft;
-  if(inProgress){
-    db.active=null;
-    db.draft=null;
-  }else{
-    db.sessions=sessions.filter(item=>item!==session);
-  }
-  if(!persist()){
-    if(inProgress){
-      db.active=session;
-      db.draft=draft;
-    }else{
-      db.sessions=sessions;
-    }
-    alert(err);
-    return;
-  }
-  if(!inProgress)summaryId=null;
-  show(inProgress?'home':summaryReturn);
+  if(!session||!confirm(`確定刪除 ${session.date} · ${session.gym} 的整次訓練（${session.sets.length} 組）？可在 24 小時內復原。`))return;
+  const details={workout:session,wasActive:inProgress,index:db.sessions.indexOf(session)};
+  if(inProgress)details.draft=db.draft;
+  if(logDeletion(session,details))show(inProgress?'home':summaryReturn);
 }
 function dateChange(v){if(v){active().date=v;persist()}}
 function finish(){if(!db.active?.sets.length)return;if(db.draft?.entries.some(e=>e.full!=='')){if(!confirm('有尚未儲存的組別，確定捨棄並結束？'))return false;}let d=db.active;db.sessions.push(clone(d));db.active=null;db.draft=null;editId=null;summaryId=d.id;summaryReturn='home';tab='summary';persist();render();window.scrollTo(0,0)}
 function setLine(e){return `${weight(e)} ｜初始 ${fmt(e.base)} + 負重 ${fmt(e.load)} ${e.unit} ｜自主 ${e.full}・捕手 ${e.assist||0}・代償 ${e.comp||0}・RIR ${e.rir===''?'—':e.rir}${e.failure?`・力竭第 ${e.failure} 下`:''}${e.form?`・變形第 ${e.form} 下`:''}${e.note?'｜'+e.note:''}`}
 function editor(d){return `${segment(TYPES.map(x=>[x,x]),d.type,'typeChange')}${d.entries.map((e,i)=>entryHTML(e,i,d)).join('')}${['超級組','遞減組'].includes(d.type)?`<button class="secondary" onclick="addEntry()">＋ ${d.type==='超級組'?'新增動作':'新增降重階段'}</button>`:''}${err?`<p class="error">${esc(err)}</p>`:''}`}
-function home(){let recent=[...db.sessions].reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];return `<header><div><div class="eyebrow">TRAINING LOG</div><h1>首頁</h1></div><small>V0.4</small></header>${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('history')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">器材與資料管理 <span>→</span></button>${recent?`<div class="panel"><small>最近一次訓練</small><h2 style="margin-top:8px">${esc(partsFor(recent).join('、')||'訓練')}</h2><p class="muted">${esc(recent.date)} · ${esc(recent.gym)} · ${recent.sets.length} 組</p><button class="secondary" data-id="${esc(recent.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`:''}`}
+function home(){let recent=[...db.sessions].reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];return `<header><div><div class="eyebrow">TRAINING LOG</div><h1>首頁</h1></div><small>V0.5</small></header>${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('history')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">器材與資料管理 <span>→</span></button>${recent?`<div class="panel"><small>最近一次訓練</small><h2 style="margin-top:8px">${esc(partsFor(recent).join('、')||'訓練')}</h2><p class="muted">${esc(recent.date)} · ${esc(recent.gym)} · ${recent.sets.length} 組</p><button class="secondary" data-id="${esc(recent.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`:''}`}
 function beginSetup(){if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -167,8 +254,16 @@ function simpleRows(g){let rows=[],ordinary=new Map();for(let r of g.rows){let e
 function shortText(s){let gs=group(s);return [`${s.date}｜${s.gym}`,`動作 ${gs.length}｜總組數 ${s.sets.length}`,...gs.flatMap(g=>['',`${g.part} / ${g.name} (${g.sets.size} 組)`,...simpleRows(g).map(r=>`  ${r.label}｜${r.values.join(' / ')}${r.special?'':' 下'}`)])].join('\n')}
 function exportShort(){let s=currentSummary();if(s)download(`${s.date}_${s.gym}_summary.txt`,shortText(s))}
 function toggleAll(){let a=[...document.querySelectorAll('.exercise-summary')],open=a.some(x=>!x.open);a.forEach(x=>x.open=open);$('toggleAll').textContent=open?'全部收合':'全部展開'}
-function summary(){let s=currentSummary();if(!s)return `<p>找不到紀錄。</p>`;let gs=group(s),parts=[...new Set(gs.map(g=>g.part))];return `<header><div><div class="eyebrow">WORKOUT SUMMARY</div><h1>訓練統整</h1><p class="muted">${esc(s.date)} · ${esc(s.gym)}</p></div><button class="small" onclick="show(summaryReturn)">返回</button></header><div class="panel"><div class="grid three">${[[parts.length,'部位'],[gs.length,'動作'],[s.sets.length,'總組數']].map(([n,l])=>`<div><div class="metric">${n}</div><small>${l}</small></div>`).join('')}</div><details><summary>組別統計</summary><div class="grid field">${TYPES.map(t=>`<div><b>${s.sets.filter(x=>x.type===t).length}</b> <small class="setType" data-type="${t}">${t}</small></div>`).join('')}</div></details></div><div class="row between"><small>${gs.length?'點擊動作看明細 · 左滑可刪除':'此筆訓練沒有組別。'}</small><button id="toggleAll" class="small secondary" ${gs.length?'':'disabled'} onclick="toggleAll()">全部展開</button></div>${parts.map(p=>`<h2 style="margin-top:20px">${esc(p)}</h2>${gs.filter(g=>g.part===p).map(g=>`<details class="panel exercise-summary" data-exercise="${esc(g.id)}"><summary><div class="row between summary-head" data-swipe><div class="grow"><h3>${esc(g.name)}</h3><small>${g.sets.size} 組</small></div><div class="exerciseActions"><span class="arrow">⌄</span>${exerciseActions(g,s.id)}</div></div>${simpleRows(g).map(r=>`<div class="row between summary-weight"><b>${esc(r.label)}</b><span>${esc(r.values.join(' / '))}${r.special?'':' 下'}</span></div>`).join('')}</summary><div class="summary-detail"><small>逐組明細</small>${tableFor(g,s,s.id)}<details><summary>重量分解與動作品質</summary>${g.rows.map(r=>`<div class="setrow"><b>第 ${r.number} 組${r.type==='遞減組'&&s.sets[r.i].entries.length>1?' · 階段 '+(r.j+1):''} · ${r.type}</b><p class="summaryline">${esc(setLine(r.e))}</p></div>`).join('')}</details></div></details>`).join('')}`).join('')}<p class="muted">次數含自主、捕手與代償，不含 RIR。超級組、遞減組整組各算一組。</p><div class="grid"><button class="primary" onclick="exportShort()">簡潔 TXT</button><button onclick="exportSummary()">完整 TXT</button></div><div class="field"><button class="secondary" onclick="shareSummary()">分享完整紀錄</button></div><div class="field"><button class="primary" onclick="show('home')">完成 · 返回首頁</button></div><button class="secondary" onclick="reopen()">重新開啟此訓練編輯</button><div class="workoutActions"><button class="secondary danger" onclick="deleteWorkout(false)">刪除整次訓練</button></div>`}
+function summary(){let s=currentSummary();if(!s)return `<p>找不到紀錄。</p>`;let gs=group(s),parts=[...new Set(gs.map(g=>g.part))];return `<header><div><div class="eyebrow">WORKOUT SUMMARY</div><h1>訓練統整</h1><p class="muted">${esc(s.date)} · ${esc(s.gym)}</p></div><button class="small" onclick="show(summaryReturn)">返回</button></header><div class="panel"><div class="grid three">${[[parts.length,'部位'],[gs.length,'動作'],[s.sets.length,'總組數']].map(([n,l])=>`<div><div class="metric">${n}</div><small>${l}</small></div>`).join('')}</div><details><summary>組別統計</summary><div class="grid field">${TYPES.map(t=>`<div><b>${s.sets.filter(x=>x.type===t).length}</b> <small class="setType" data-type="${t}">${t}</small></div>`).join('')}</div></details></div><div class="row between"><small>${gs.length?'點擊動作看明細 · 左滑可刪除':'此筆訓練沒有組別。'}</small><button id="toggleAll" class="small secondary" ${gs.length?'':'disabled'} onclick="toggleAll()">全部展開</button></div>${parts.map(p=>`<h2 style="margin-top:20px">${esc(p)}</h2>${gs.filter(g=>g.part===p).map(g=>`<details class="panel exercise-summary" data-exercise="${esc(g.id)}"><summary><div class="row between summary-head" data-swipe><div class="grow"><h3>${esc(g.name)}</h3><small>${g.sets.size} 組</small></div><div class="exerciseActions"><span class="arrow">⌄</span>${exerciseActions(g,s.id)}</div></div>${simpleRows(g).map(r=>`<div class="row between summary-weight"><b>${esc(r.label)}</b><span>${esc(r.values.join(' / '))}${r.special?'':' 下'}</span></div>`).join('')}</summary><div class="summary-detail"><small>逐組明細</small>${tableFor(g,s,s.id)}<details><summary>重量分解與動作品質</summary>${g.rows.map(r=>`<div class="setrow"><b>第 ${r.number} 組${r.type==='遞減組'&&s.sets[r.i].entries.length>1?' · 階段 '+(r.j+1):''} · ${r.type}</b><p class="summaryline">${esc(setLine(r.e))}</p></div>`).join('')}</details></div></details>`).join('')}`).join('')}<p class="muted">次數含自主、捕手與代償，不含 RIR。超級組、遞減組整組各算一組。</p><div class="summaryActions"><button onclick="openSummaryActions('export')">匯出紀錄</button><button onclick="openSummaryActions('edit')">編輯紀錄</button><button class="primary" onclick="show('home')">完成 · 返回首頁</button></div><dialog id="summaryActionsDialog" class="actionDialog" aria-labelledby="summaryActionsTitle"><h2 id="summaryActionsTitle"></h2><div id="summaryActionChoices" class="stack"></div><form method="dialog"><button class="secondary">取消</button></form></dialog>`}
 
+function openSummaryActions(mode){
+  const exporting=mode==='export';
+  $('summaryActionsTitle').textContent=exporting?'匯出紀錄':'編輯紀錄';
+  $('summaryActionChoices').innerHTML=exporting?
+    `<button onclick="this.closest('dialog').close();exportShort()">簡潔</button><button onclick="this.closest('dialog').close();exportSummary()">詳細</button><button onclick="this.closest('dialog').close();shareSummary()">分享</button>`:
+    `<button onclick="this.closest('dialog').close();reopen()">重新編輯訓練</button><button class="secondary danger" onclick="this.closest('dialog').close();deleteWorkout(false)">刪除全部</button>`;
+  $('summaryActionsDialog').showModal();
+}
 function reopen(){let s=currentSummary();if(!s)return;if(db.active){alert('請先結束或取消目前的訓練。');return}if(!confirm('重新開啟後，此筆將回到未完成狀態。'))return;db.sessions=db.sessions.filter(x=>x.id!==s.id);db.active=clone(s);sel().gym=s.gym;ensureSelection();db.draft=blankDraft();editId=null;persist();show('work')}
 function filteredHistory(){return [...db.sessions].reverse().filter(s=>(!historyGym||s.gym===historyGym)&&(!historyPart||s.sets.some(t=>t.entries.some(e=>e.part===historyPart)))&&(!historyEx||s.sets.some(t=>t.entries.some(e=>e.exercise===historyEx)))).sort((a,b)=>historySort==='desc'?b.date.localeCompare(a.date):a.date.localeCompare(b.date))}
 function moveMonth(n){let [y,m]=month.split('-').map(Number),d=new Date(y,m-1+n,1);month=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;day='';render()}
@@ -184,10 +279,10 @@ function setting(k,v){settingsEdit[k]=v;if(k==='unit'||k==='mode'||k==='base'||k
 function saveExercise(){let e=settingsEdit;if(!e.name.trim()||[e.base,e.load].some(v=>v===''||!Number.isFinite(Number(v))||Number(v)<0)){alert('請輸入名稱與有效重量。');return}if(db.lib.some(x=>x.id!==e.id&&x.gym===e.gym&&x.part===e.part&&x.name===e.name.trim()&&!x.archived)){alert('同分類已存在同名器材。');return}e.name=e.name.trim();e.base=Number(e.base);e.load=Number(e.load);if(lib(e.id))db.lib=db.lib.map(x=>x.id===e.id?e:x);else db.lib.push(e);settingsPart=e.part;settingsEdit=null;ensureSelection();if(db.draft&&!editId&&!db.draft.entries.some(x=>x.full!==''))db.draft=blankDraft();persist();render()}
 function archiveExercise(){settingsEdit.archived=!settingsEdit.archived;saveExercise()}
 function addCategory(kind){let v=prompt(kind==='gym'?'新健身房名稱':'新部位名稱')?.trim();if(!v)return;let arr=kind==='gym'?db.gyms:db.parts;if(arr.includes(v)){alert('已存在。');return}arr.push(v);if(kind==='gym')settingsGym=v;else settingsPart=v;persist();render()}
-function backup(){download(`training-backup-${today()}.json`,JSON.stringify(db,null,2),'application/json')}
-async function restore(file){if(!file)return;try{let d=JSON.parse(await file.text());if(d.version!==1||!Array.isArray(d.lib)||!Array.isArray(d.sessions)||!Array.isArray(d.gyms)||!Array.isArray(d.parts)||!d.selection||!d.selection.remember||!d.gyms.length||!d.parts.length||d.lib.some(e=>!e.id||!e.name||!d.gyms.includes(e.gym)||!d.parts.includes(e.part))||[...d.sessions,...(d.active?[d.active]:[])].some(s=>!s.id||!s.date||!Array.isArray(s.sets)||s.sets.some(t=>!TYPES.includes(t.type)||!Array.isArray(t.entries)||t.entries.some(e=>!e.exercise||!e.name))))throw Error('格式不符');if(!confirm('匯入會覆蓋目前全部資料，建議先備份。確定？'))return;db=d;editId=null;settingsEdit=null;settingsGym=db.selection.gym;settingsPart=db.selection.part;ensureSelection();persist();show('home');alert('匯入完成。')}catch(e){alert('無法匯入：'+e.message)}}
+function backup(){const data={...db};delete data.deletionHistory;download(`training-backup-${today()}.json`,JSON.stringify(data,null,2),'application/json')}
+async function restore(file){if(!file)return;try{let d=JSON.parse(await file.text());if(d.version!==1||!Array.isArray(d.lib)||!Array.isArray(d.sessions)||!Array.isArray(d.gyms)||!Array.isArray(d.parts)||!d.selection||!d.selection.remember||!d.gyms.length||!d.parts.length||d.lib.some(e=>!e.id||!e.name||!d.gyms.includes(e.gym)||!d.parts.includes(e.part))||[...d.sessions,...(d.active?[d.active]:[])].some(s=>!s.id||!s.date||!Array.isArray(s.sets)||s.sets.some(t=>!TYPES.includes(t.type)||!Array.isArray(t.entries)||t.entries.some(e=>!e.exercise||!e.name))))throw Error('格式不符');if(!confirm('匯入會覆蓋目前全部資料，建議先備份。確定？'))return;delete d.deletionHistory;db=d;editId=null;settingsEdit=null;settingsGym=db.selection.gym;settingsPart=db.selection.part;ensureSelection();persist();show('home');alert('匯入完成。')}catch(e){alert('無法匯入：'+e.message)}}
 function settings(){if(settingsEdit){let e=settingsEdit;return `<header><h1>${lib(e.id)?'編輯器材':'新增器材'}</h1><button class="small" onclick="settingsEdit=null;render()">取消</button></header><div class="panel stack">${field('名稱',`<input value="${esc(e.name)}" oninput="setting('name',this.value)">`)}${field('部位',`<select onchange="setting('part',this.value)">${options(db.parts,e.part)}</select>`)}${field('健身房',`<input value="${esc(e.gym)}" disabled>`)}<div class="rule"></div><h3>器材預設設定</h3><div class="grid">${field('單位',`<select onchange="setting('unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}${field('重量模式',`<select onchange="setting('mode',this.value)">${options([['total','總重量'],['side','單邊重量']],e.mode)}</select>`)}</div><div class="grid">${field('初始重量',`<input type="number" min="0" step="any" value="${esc(e.base)}" oninput="setting('base',this.value)">`)}${field('額外負重',`<input type="number" min="0" step="any" value="${esc(e.load)}" oninput="setting('load',this.value)">`)}</div><div class="total" id="settingWeight">${weight(e)}</div>${field('器材備註',`<textarea rows="3" oninput="setting('note',this.value)">${esc(e.note)}</textarea>`)}<button class="primary" onclick="saveExercise()">儲存設定</button>${lib(e.id)?`<button class="secondary danger" onclick="archiveExercise()">${e.archived?'取消封存':'封存器材'}</button>`:''}</div>`}let es=db.lib.filter(e=>e.gym===settingsGym&&e.part===settingsPart);return `<header><div><div class="eyebrow">SETTINGS</div><h1>器材管理</h1></div></header><div class="panel"><div class="grid">${field('健身房',`<select onchange="settingsGym=this.value;render()">${options(db.gyms,settingsGym)}</select>`)}${field('部位',`<select onchange="settingsPart=this.value;render()">${options(db.parts,settingsPart)}</select>`)}</div><div class="grid field"><button class="secondary" onclick="addCategory('gym')">＋ 健身房</button><button class="secondary" onclick="addCategory('part')">＋ 部位</button></div></div><div class="panel"><div class="row between"><h2>器材清單</h2><small>${es.length} 個</small></div>${es.map(e=>`<div class="setrow row"><div class="grow"><b>${esc(e.name)}</b><p class="muted">${esc(e.unit)} · ${e.mode==='side'?'單邊':'總重'} · 初始 ${esc(e.base)}${e.archived?' · 已封存':''}</p></div><button class="small" data-id="${esc(e.id)}" onclick="editExercise(this.dataset.id)">編輯</button></div>`).join('')}<button class="primary" onclick="newExercise()">＋ 新增動作／器材</button></div><div class="panel"><h2>資料管理</h2><p class="muted">資料儲存在目前瀏覽器。定期匯出 JSON 備份，清除網站資料或更換裝置時可重新匯入。</p><button onclick="backup()">匯出 JSON 備份</button><div class="field"><label>匯入 JSON（覆蓋目前資料）</label><input type="file" accept="application/json,.json" onchange="restore(this.files[0])"></div></div>`}
-function render(){revealSwipe(null);let views={home,setup,work,history,settings,summary,edit:editPage};$('app').innerHTML=(views[tab]||home)();let nav=$('nav');nav.hidden=['setup','work','summary','edit'].includes(tab);nav.innerHTML=[['home','首頁'],['history','歷史'],['settings','管理']].map(([k,n])=>`<button class="${tab===k?'active':''}" onclick="show('${k}')">${n}</button>`).join('');persist()}
+function render(){revealSwipe(null);let views={home,setup,work,history,settings,summary,edit:editPage};$('app').innerHTML=(views[tab]||home)();let nav=$('nav');nav.hidden=['setup','work','summary','edit'].includes(tab);nav.innerHTML=[['home','首頁'],['history','歷史'],['settings','管理']].map(([k,n])=>`<button class="${tab===k?'active':''}" onclick="show('${k}')">${n}</button>`).join('');mountDeletionControls();persist()}
 const app=$('app');
 let swipeStart=null,openSwipe=null,ignoreSwipeClick=null;
 function revealSwipe(row){
@@ -240,5 +335,7 @@ app.addEventListener('keydown',event=>{
   revealSwipe(null);
   button.focus();
 });
+window.addEventListener('focus',refreshDeletionControls);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDeletionControls()});
 render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
