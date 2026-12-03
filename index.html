@@ -69,7 +69,7 @@ body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .summary-weight b{min-width:0;flex-shrink:1;overflow-wrap:anywhere}
 .recordTable .rowBasis{margin-top:3px}
 .exerciseNumber{color:var(--muted);font-size:13px;font-weight:650}
-.exerciseCardHeading h3{margin:4px 0}
+.exerciseCardHeading h3{margin:4px 0;color:var(--part-text,var(--txt))}
 .exerciseCardHeading .exerciseSetCount{flex:none;font-size:16px;color:var(--muted)}
 .exerciseCardHeading .exerciseNumberRow{display:flex;align-items:center;gap:6px}
 .weightConversion span{display:block;white-space:nowrap}
@@ -349,10 +349,25 @@ function movementQuality(entry,showUnassisted=false){
   const optional=optionalMetrics(entry);
   const metrics=(showUnassisted||optional.length?[['自主',entry.full],...optional]:[])
     .map(([label,value])=>label+' '+value);
+  return [...metrics,...movementNotes(entry)].join(' · ');
+}
+function movementNotes(entry){
+  const metrics=[];
   if(num(entry.failure)>0)metrics.push(`力竭第 ${entry.failure} 下`);
   if(num(entry.form)>0)metrics.push(`第 ${entry.form} 下開始變形`);
   if(entry.note?.trim())metrics.push(entry.note);
-  return metrics.join(' · ');
+  return metrics;
+}
+function qualityLines(entries){
+  if(entries.length===1)return [movementQuality(entries[0])].filter(Boolean);
+  const values=[['捕手','assist'],['代償','comp'],['RIR','rir']]
+    .filter(([,key])=>entries.some(e=>num(e[key])>0));
+  const lines=values.length?[['自主','full'],...values].map(([label,key])=>
+    label+' '+entries.map(e=>key==='rir'&&(e[key]===''||e[key]==null)?'—':num(e[key])).join(' → ')):[];
+  return [...lines,...entries.flatMap((e,i)=>{
+    const notes=movementNotes(e);
+    return notes.length?[`階段 ${i+1} · ${notes.join(' · ')}`]:[];
+  })];
 }
 function setLine(row){
   const {e,entries}=row;
@@ -375,7 +390,7 @@ function homeCounts(){
   const monthCount=completed.filter(session=>session.date.startsWith(date.slice(0,7))).length;
   return `<div class="panel grid homeCounts"><div>本週 <b>${weekCount}</b> 次</div><div>本月 <b>${monthCount}</b> 次</div></div>`;
 }
-function home(){let recent=[...db.sessions].reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];return `<header><div><h1>Dragonfy Training</h1></div><small>V0.9.5</small></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recent?`<div class="panel recentWorkout" data-gym-color="${gymColor(recent.gym)}"${colorStyle('gyms',recent.gym,'gym')}><small>最近一次訓練</small><h2 style="margin-top:8px">${partsFor(recent).map(partLabel).join(' ')||'訓練'}</h2><p class="muted">${esc(recent.date)} · ${esc(recent.gym)} · ${recent.sets.length} 組</p><button class="secondary" data-id="${esc(recent.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`:''}`}
+function home(){let recent=[...db.sessions].reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];return `<header><div><h1>Dragonfy Training</h1></div><small>V0.9.6</small></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recent?`<div class="panel recentWorkout" data-gym-color="${gymColor(recent.gym)}"${colorStyle('gyms',recent.gym,'gym')}><small>最近一次訓練</small><h2 style="margin-top:8px">${partsFor(recent).map(partLabel).join(' ')||'訓練'}</h2><p class="muted">${esc(recent.date)} · ${esc(recent.gym)} · ${recent.sets.length} 組</p><button class="secondary" data-id="${esc(recent.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`:''}`}
 function beginSetup(){if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -501,10 +516,7 @@ function tableFor(g,s,sessionId,editable=false){
   return `<div class="tableWrap"><table class="recordTable${editable?' exerciseEditTable':''}"><thead><tr><th>組別</th>${hasStrength?'<th>重量</th><th class="repCell">次數</th>':''}${hasCardio?'<th>速度</th><th>坡度</th><th>時間</th>':''}${editable?'<th><span class="srOnly">操作</span></th>':''}</tr></thead><tbody>${rows.map((r,index)=>{
     const set=s.sets[r.i],e=r.e;
     const basis=commonWeightProfile(r.entries)?initialWeight(e):'';
-    const metrics=r.entries.map((entry,i)=>{
-      const quality=movementQuality(entry);
-      return quality?`<small>${r.entries.length>1?`階段 ${i+1} · `:''}${esc(quality)}</small>`:'';
-    }).join('');
+    const metrics=qualityLines(r.entries).map(line=>`<small>${esc(line)}</small>`).join('');
     const strengthCells=e.cardio?'<td></td><td></td>':`<td>${esc(loadSequence(r.entries,true))}${basis?`<small class="rowBasis">${esc(basis)} +</small>`:''}</td><td class="repCell"><span class="repSequence">${esc(r.entries.map(reps).join(' → '))}</span>${metrics}</td>`;
     const cardioCells=e.cardio?cardioValues(e).map(value=>`<td>${esc(value)}</td>`).join(''):'<td></td><td></td><td></td>';
     return `<tr><td><b>${r.number}</b>${e.cardio?'':`<small class="setType" data-type="${esc(r.type)}"${colorStyle('types',r.type,'type')}>${esc(r.type.replace('組',''))}</small>`}</td>${hasStrength?strengthCells:''}${hasCardio?cardioCells:''}${editable?`<td class="setActionCell"><div class="setActions"><button class="small editBtn setIcon" aria-label="修改第 ${r.number} 組" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="editSet(this.dataset.id,this.dataset.session)">${SET_EDIT_ICON}</button><button class="small editBtn setIcon secondary danger" aria-label="刪除第 ${r.number} 組" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="deleteSet(this.dataset.id,this.dataset.session)">${SET_TRASH_ICON}</button><button class="small editBtn secondary" aria-label="第 ${r.number} 組上移" data-id="${esc(set.id)}" ${index===0?'disabled':''} onclick="moveExerciseSet(this.dataset.id,-1)">↑</button><button class="small editBtn secondary" aria-label="第 ${r.number} 組下移" data-id="${esc(set.id)}" ${index===rows.length-1?'disabled':''} onclick="moveExerciseSet(this.dataset.id,1)">↓</button></div></td>`:''}</tr>`;
@@ -518,7 +530,7 @@ function exerciseNumber(index){
   return '動作'+text;
 }
 function exerciseCardHeading(g,index,sessionId,expandable=false){
-  return `<div class="exerciseCardHeading"><div class="row between"><div class="exerciseNumberRow"><span class="exerciseNumber">${exerciseNumber(index)}</span>${partLabel(g.part)}</div><div class="exerciseActions">${expandable?'<span class="arrow">⌄</span>':''}${exerciseActions(g,sessionId)}</div></div><div class="row between"><h3>${esc(g.name)}</h3><span class="exerciseSetCount">${g.sets.size} 組</span></div></div>`;
+  return `<div class="exerciseCardHeading"><div class="row between"><div class="exerciseNumberRow"><span class="exerciseNumber">${exerciseNumber(index)}</span>${partLabel(g.part)}</div><div class="exerciseActions">${expandable?'<span class="arrow">⌄</span>':''}${exerciseActions(g,sessionId)}</div></div><div class="row between"><h3 data-part="${esc(g.part)}"${colorStyle('parts',g.part,'part')}>${esc(g.name)}</h3><span class="exerciseSetCount">${g.sets.size} 組</span></div></div>`;
 }
 function recordBlocks(a){
   const groups=orderedGroups(a);
