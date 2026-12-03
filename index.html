@@ -467,12 +467,26 @@ function homeCounts(){
   const monday=new Date(Date.UTC(year,month-1,day));
   monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
   const weekStart=monday.toISOString().slice(0,10);
+  monday.setUTCDate(monday.getUTCDate()-7);
+  const previousWeekStart=monday.toISOString().slice(0,10);
+  const monthStart=date.slice(0,7);
+  const previousMonth=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7);
   const completed=db.sessions.filter(session=>session.sets.length&&session.date<=date);
-  const weekCount=completed.filter(session=>session.date>=weekStart).length;
-  const monthCount=completed.filter(session=>session.date.startsWith(date.slice(0,7))).length;
-  return `<div class="panel grid homeCounts"><div>本週 <b>${weekCount}</b> 次</div><div>本月 <b>${monthCount}</b> 次</div></div>`;
+  const counts=[
+    ['本週',session=>session.date>=weekStart],
+    ['本月',session=>session.date.startsWith(monthStart)],
+    ['上週',session=>session.date>=previousWeekStart&&session.date<weekStart],
+    ['上月',session=>session.date.startsWith(previousMonth)],
+  ];
+  return `<div class="panel grid homeCounts">${counts.map(([label,matches])=>`<div>${label} <b>${completed.filter(matches).length}</b> 次</div>`).join('')}</div>`;
 }
-function home(){let recent=[...db.sessions].reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.11，重新載入 App">V0.9.11 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recent?`<div class="panel recentWorkout" data-gym-color="${gymColor(recent.gym)}"${colorStyle('gyms',recent.gym,'gym')}><small>最近一次訓練</small><h2 style="margin-top:8px">${partsFor(recent).map(partLabel).join(' ')||'訓練'}</h2><p class="muted">${esc(recent.date)} · ${esc(recent.gym)} · ${recent.sets.length} 組</p><button class="secondary" data-id="${esc(recent.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`:''}`}
+function recentWorkouts(){
+  const recent=[...db.sessions].reverse().filter(session=>session.sets.length&&session.date<=today())
+    .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+  if(!recent.length)return '';
+  return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
+}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.12，重新載入 App">V0.9.12 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
