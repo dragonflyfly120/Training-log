@@ -86,7 +86,7 @@ const SEED={胸:['臥推 啞鈴 平板','臥推 啞鈴 上斜','胸推 器械 �
 const TYPES=['暖身組','正式組','超級組','遞減組'],KEY='training-log.v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},clone=o=>JSON.parse(JSON.stringify(o)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(Number(n).toFixed(2)).toString(),num=v=>Number(v)||0;
 function seed(){let gyms=['健工','MoreFit'],lib=gyms.flatMap((gym,g)=>Object.entries(SEED).flatMap(([part,names],p)=>names.map((name,i)=>({id:`${g}-${p}-${i}`,gym,part,name,unit:'kg',mode:'total',base:0,load:0,note:'',archived:false}))));return {version:1,gyms,parts:Object.keys(SEED),lib,sessions:[],selection:{gym:gyms[0],part:'胸',exercise:lib[0].id,remember:{}},active:null,draft:null};}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||seed();if(db.version!==1)throw Error('版本不符')}catch(e){db=seed()}let tab='home',summaryId=null,editId=null,settingsGym=db.selection.gym,settingsPart=db.selection.part,historyGym='',historyPart='',historyEx='',historySort='desc',settingsEdit=null,err='';
-let startDate=today(),startGym=db.selection.gym,historyView='calendar',month=today().slice(0,7),day='',editSessionId=null,editReturn='work',editBuffer=null,editGym=null,summaryReturn='history';
+let startDate=today(),startGym=db.selection.gym,historyView='calendar',month=today().slice(0,7),day='',editSessionId=null,editReturn='work',editBuffer=null,editGym=null;
 if(db.draft?.editId){db.draft=null;}
 ensureCardioLibrary();
 
@@ -138,10 +138,10 @@ function applyLockedSpecs(set){
   return set;
 }
 const tabMemory={training:null,records:null};
-let summaryOrigin=null;
-function tabSection(view){
+let summaryParent={view:'history'};
+function tabSection(view,parent=summaryParent){
   if(['setup','work'].includes(view))return 'training';
-  if(view==='summary')return summaryReturn==='home'?null:'records';
+  if(view==='summary')return tabSection(parent.view);
   if(['records','history','bodyWeight'].includes(view))return 'records';
   return null;
 }
@@ -150,7 +150,7 @@ function detailsKey(panel,index){
 }
 function captureTab(){
   const details=[...$('app').querySelectorAll('details')];
-  return {view:tab,scroll:window.scrollY,summaryId,summaryReturn,summaryOrigin,
+  return {view:tab,scroll:window.scrollY,summaryId,summaryParent:tab==='summary'?summaryParent:null,
     activeId:db.active?.id,open:details.flatMap((panel,index)=>panel.open?[detailsKey(panel,index)]:[])};
 }
 function restoreTabPosition(memory){
@@ -166,11 +166,11 @@ function show(t,memory=null){
   if(t!==tab&&!discardSettingsChanges())return;
   if(t==='work'&&!workSession())t='home';
   const section=tabSection(tab);
-  if(section&&section!==tabSection(t))tabMemory[section]=captureTab();
+  if(section&&section!==tabSection(t,memory?.summaryParent||summaryParent))tabMemory[section]=captureTab();
   tab=t;
   err='';
   summaryId=t==='summary'?memory?.summaryId||summaryId:null;
-  if(t==='summary'&&memory){summaryReturn=memory.summaryReturn;summaryOrigin=memory.summaryOrigin}
+  if(t==='summary'&&memory)summaryParent=memory.summaryParent;
   render();
   if(memory)restoreTabPosition(memory);
   else window.scrollTo(0,0);
@@ -402,9 +402,9 @@ function deleteWorkout(inProgress){
   if(!session||!confirm(`確定刪除 ${session.date} · ${session.gym} 的整次訓練（${session.sets.length} 組）？可在 24 小時內復原。`))return;
   const details={workout:session,wasActive:inProgress,index:db.sessions.indexOf(session)};
   if(inProgress)details.draft=db.draft;
-  if(logDeletion(session,details))openSummary(session.id,inProgress?'home':summaryReturn);
+  if(logDeletion(session,details))displaySummary(session.id,inProgress?{view:'setup'}:summaryParent);
 }
-function finish(){if(historyWork){closeHistoryWork();return}if(!db.active?.sets.length||!confirmDiscardWorkDraft())return;let d=db.active;db.sessions.push(clone(d));db.active=null;db.draft=null;editId=null;summaryId=d.id;summaryReturn='home';summaryOrigin=null;tab='summary';persist();render();window.scrollTo(0,0)}
+function finish(){if(historyWork){closeHistoryWork();return}if(!db.active?.sets.length||!confirmDiscardWorkDraft())return;let d=db.active;db.sessions.push(clone(d));db.active=null;db.draft=null;editId=null;persist();displaySummary(d.id,{view:'setup'})}
 function optionalMetrics(e){
   return [['捕手',e.assist],['代償',e.comp],['RIR',e.rir]].filter(([,value])=>num(value)>0);
 }
@@ -491,7 +491,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.13，重新載入 App">V0.9.13 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.14，重新載入 App">V0.9.14 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -713,14 +713,14 @@ function setSummarySort(value){
   summarySort=value;
   renderRecordChanges();
 }
-function summary(){let s=currentSummary();if(!s)return `<header><h1>訓練已刪除</h1><button class="small" onclick="backFromSummary()">返回</button></header><p class="muted">刪除後 24 小時內可使用上方的復原按鈕。</p>`;const gs=orderedGroups(s),parts=partStats(s,gs);
+function summary(){let s=currentSummary();if(!s)return `<header><h1>訓練已刪除</h1><button class="small" onclick="backFromSummary()">${summaryBackLabel()}</button></header><p class="muted">刪除後 24 小時內可使用上方的復原按鈕。</p>`;const gs=orderedGroups(s),parts=partStats(s,gs);
 const numbered=gs.map((g,index)=>({g,index}));
 const display=summarySort==='part'?parts.flatMap(part=>numbered.filter(({g})=>g.part===part.part)):numbered;
-return `<header><div><div class="eyebrow">WORKOUT SUMMARY</div><h1>訓練統整</h1><p class="muted">${esc(s.date)} · ${esc(s.gym)}</p></div><button class="small" onclick="backFromSummary()">返回</button></header>${gs.length?segment([['order','動作順序'],['part','依部位']],summarySort,'setSummarySort'):''}<div class="row between field"><small>${gs.length?'點擊動作看明細':'此筆訓練沒有組別。'}</small><button id="toggleAll" class="small secondary" ${gs.length?'':'disabled'} onclick="toggleAll()">全部展開</button></div> ${display.map(({g,index})=>{
+return `<header><div><div class="eyebrow">WORKOUT SUMMARY</div><h1>訓練統整</h1><p class="muted">${esc(s.date)} · ${esc(s.gym)}</p></div><button class="small" onclick="backFromSummary()">${summaryBackLabel()}</button></header>${gs.length?segment([['order','動作順序'],['part','依部位']],summarySort,'setSummarySort'):''}<div class="row between field"><small>${gs.length?'點擊動作看明細':'此筆訓練沒有組別。'}</small><button id="toggleAll" class="small secondary" ${gs.length?'':'disabled'} onclick="toggleAll()">全部展開</button></div> ${display.map(({g,index})=>{
   const stats=parts.find(part=>part.part===g.part);
   const firstInPart=gs.findIndex(item=>item.part===g.part)===index;
   return `${summarySort==='part'&&firstInPart?`<div class="row between" style="margin-top:20px"><h2 style="margin:0">${partLabel(g.part)}</h2><small>${partCountText(stats)}</small></div>`:''}<details class="panel exercise-summary" data-exercise="${esc(g.id)}"><summary>${exerciseCardHeading(g,index,s.id,true)}${compactExercise(g)}</summary><div class="summary-detail"><small>逐組明細</small>${tableFor(g,s,s.id)}</div></details>`;
-}).join('')}<p class="muted">部位組數合計正式、超級和遞減組。超級組和遞減組在同一部位各計一組。</p><div class="summaryActions"><button onclick="openSummaryActions('export')">匯出紀錄</button><button onclick="openSummaryActions('edit')">編輯紀錄</button><button class="primary" onclick="show('home')">完成 · 返回首頁</button></div><dialog id="summaryActionsDialog" class="actionDialog" aria-labelledby="summaryActionsTitle"><h2 id="summaryActionsTitle"></h2><div id="summaryActionChoices" class="stack"></div><form method="dialog"><button class="secondary">取消</button></form></dialog>`}
+}).join('')}<p class="muted">部位組數合計正式、超級和遞減組。超級組和遞減組在同一部位各計一組。</p><div class="summaryActions"><button onclick="openSummaryActions('export')">匯出紀錄</button><button onclick="openSummaryActions('edit')">編輯紀錄</button></div><dialog id="summaryActionsDialog" class="actionDialog" aria-labelledby="summaryActionsTitle"><h2 id="summaryActionsTitle"></h2><div id="summaryActionChoices" class="stack"></div><form method="dialog"><button class="secondary">取消</button></form></dialog>`}
 
 function openSummaryActions(mode){
   const exporting=mode==='export';
@@ -740,16 +740,15 @@ function reopen(){
   const selection=clone(db.selection);
   selection.gym=session.gym;
   selection.exercise=selection.remember[session.gym+'|'+selection.part]||'';
-  historyWork={id:session.id,back:summaryReturn,origin:summaryOrigin,selection,draft:null};
+  historyWork={id:session.id,parent:summaryParent,selection,draft:null};
   ensureSelection();
   show('work');
 }
 function closeHistoryWork(){
-  const {id,back,origin}=historyWork;
+  const {id,parent}=historyWork;
   if(workSession()&&!confirmDiscardWorkDraft())return;
   historyWork=null;
-  openSummary(id,back);
-  summaryOrigin=origin;
+  displaySummary(id,parent);
 }
 function historyExerciseKey(name){return String(name??'').trim().toLowerCase()}
 function matchesHistoryExercise(exercise){
@@ -814,17 +813,21 @@ function calendar(ss){let [y,m]=month.split('-').map(Number),first=new Date(y,m-
 function history(){let ss=filteredHistory(),ex=historyExerciseOptions();return `<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div><button class="small" onclick="show('records')">返回</button></header><button id="recoverWorkout" class="secondary field" hidden onclick="openDeletedWorkout()">查看最近刪除的訓練</button>${segment([['calendar','月曆'],['list','列表']],historyView,'historyMode')}<details class="panel" id="historyFilters"><summary>篩選與排序${historyGym||historyPart||historyEx?'（已套用）':''}</summary><div class="grid field">${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}</div><div class="grid field">${field('動作',`<select onchange="historyEx=this.value;applyHistoryFilters()">${options([['','全部'],...ex],historyEx)}</select>`)}${field('日期排序',`<select onchange="historySort=this.value;applyHistoryFilters()">${options([['desc','最新優先'],['asc','最舊優先']],historySort)}</select>`)}</div></details>${historyView==='calendar'?calendar(ss):`<small>${ss.length} 筆訓練</small>${historyResults(ss)}`}`}
 function historyMode(v){historyView=v;render()}
 function openSummary(id,from='history'){
-  if(tab===from)summaryOrigin=captureTab();
-  else if(summaryId!==id&&historyWork?.id!==id)summaryOrigin=null;
+  displaySummary(id,tab===from?captureTab():{view:from});
+}
+function displaySummary(id,parent){
+  summaryParent=parent;
   summaryId=id;
-  summaryReturn=from;
   tab='summary';
   render();
   window.scrollTo(0,0);
 }
+function summaryBackLabel(){
+  return {home:'返回首頁',history:'返回歷史',setup:'返回訓練'}[summaryParent.view]||'返回';
+}
 function backFromSummary(){
-  const origin=summaryOrigin?.view===summaryReturn?summaryOrigin:null;
-  show(summaryReturn,origin);
+  if(summaryParent.view==='setup'){beginSetup();return}
+  show(summaryParent.view,summaryParent.open?summaryParent:null);
 }
 let settingsBaseline=null;
 let categoryEdit=null;
