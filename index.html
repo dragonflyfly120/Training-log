@@ -649,7 +649,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.18，重新載入 App">V0.9.18 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.19，重新載入 App">V0.9.19 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -753,6 +753,46 @@ function saveExerciseSet(d){
   exerciseEditContext.addDraft=null;
   show('exerciseEdit');
 }
+function replaceRecordedExercise(event){
+  event.preventDefault();
+  const session=exerciseEditSession();
+  const context=exerciseEditContext;
+  const target=lib(new FormData(event.currentTarget).get('replacement'));
+  if(!session||!target||target.archived||target.gym!==session.gym||target.id===context.exerciseId||
+    (target.part==='有氧')!==!!context.template.cardio)return;
+  const affected=session.sets.filter(set=>set.entries.some(entry=>entry.exercise===context.exerciseId));
+  if(!affected.length)return;
+  if(affected.some(set=>set.type==='超級組'&&set.entries.some(entry=>entry.exercise===target.id))){
+    alert('有一組超級組已包含這個動作。請先修改該組，避免同一組出現兩次相同動作。');
+    return;
+  }
+  if(!confirm(`把「${context.name}」的 ${affected.length} 組改成「${target.name}」？重量和次數會保留。`))return;
+  const before=session.sets,priorOrder=session.exerciseOrder;
+  const order=orderedGroups(session).map(g=>g.id);
+  const rename=entry=>({...entry,exercise:target.id,name:target.name,part:target.part});
+  session.sets=before.map(set=>affected.includes(set)?{
+    ...set,entries:set.entries.map(entry=>entry.exercise===context.exerciseId?rename(entry):entry),
+  }:set);
+  session.exerciseOrder=[...new Set(order.map(id=>id===context.exerciseId?target.id:id))];
+  if(!persist()){session.sets=before;session.exerciseOrder=priorOrder;alert(err);return}
+  context.expanded=context.expanded.map(id=>id===context.exerciseId?target.id:id);
+  context.exerciseId=target.id;
+  context.name=target.name;
+  context.part=target.part;
+  context.template=rename(context.template);
+  render();
+}
+function replaceExerciseForm(session,group){
+  if(!group)return '';
+  const context=exerciseEditContext;
+  const targets=available(session.gym).filter(e=>e.id!==context.exerciseId&&(e.part==='有氧')===!!context.template.cardio);
+  if(!targets.length)return '';
+  return `<details class="panel"><summary>更換動作</summary><form class="stack field" onsubmit="replaceRecordedExercise(event)">
+    <label for="exerciseReplacement">將這個動作的所有組別改成</label>
+    <select name="replacement" id="exerciseReplacement" required><option value="">選擇器材／動作</option>${equipmentOptions(targets,'')}</select>
+    <button type="submit" class="primary">儲存更換</button>
+  </form></details>`;
+}
 function exerciseEditPage(){
   const session=exerciseEditSession();
   if(!session)return `<button onclick="closeExerciseEdit()">返回</button>`;
@@ -760,6 +800,7 @@ function exerciseEditPage(){
   const group=groups.find(g=>g.id===exerciseEditContext.exerciseId);
   const index=groups.indexOf(group);
   return `<header><div><h1>${esc(exerciseEditContext.name)}</h1><small>${esc(session.date)} · ${esc(session.gym)}</small></div><button class="small" onclick="closeExerciseEdit()">完成</button></header>
+    ${replaceExerciseForm(session,group)}
     ${groups.length>1&&index>=0?`<div class="grid"><button ${index===0?'disabled':''} onclick="moveExerciseBlock(-1)">動作上移</button><button ${index===groups.length-1?'disabled':''} onclick="moveExerciseBlock(1)">動作下移</button></div>`:''}
     <div class="panel"><div class="row between"><h2>組別</h2><button class="small primary" onclick="startExerciseSet()">＋ 新增一組</button></div>
     ${group?tableFor(group,session,session.id,true):'<p class="muted">這個動作目前沒有組別。</p>'}</div>`;
