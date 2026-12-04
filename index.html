@@ -83,7 +83,9 @@ body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .pickerTraining{grid-template-columns:minmax(0,1fr)}
 [data-sort-item]{-webkit-touch-callout:none;user-select:none;cursor:grab}
 [data-sort-item]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.dragSource{opacity:.25}
+.dragSource{visibility:hidden}
+.dragSorting>[data-sort-item]:not(.dragSource){transform:translateY(var(--drag-shift,0px));transition:transform .16s ease-out}
+@media(prefers-reduced-motion:reduce){.dragSorting>[data-sort-item]{transition:none!important}}
 .dragBefore,.dragBefore>td{box-shadow:inset 0 3px 0 var(--accent)}
 .dragAfter,.dragAfter>td{box-shadow:inset 0 -3px 0 var(--accent)}
 .dragGhost{position:fixed;z-index:100;pointer-events:none;margin:0;box-shadow:0 12px 28px #0009;outline:1px solid var(--accent);border-radius:10px;background:var(--panel);overflow:hidden}
@@ -676,7 +678,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.27，重新載入 App">V0.9.27 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.28，重新載入 App">V0.9.28 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1482,13 +1484,19 @@ function beginDrag(target,x,y,touchId=null){
   const items=[...list.children];
   const from=items.indexOf(item);
   if(from<0||items.length<2)return;
-  drag={item,items,list,from,to:from,y,startX:x,startY:y,touchId,
+  drag={item,items,list,from,to:null,y,startX:x,startY:y,touchId,
     timer:setTimeout(liftDrag,320),ghost:null,frame:0,mark:null};
 }
 function liftDrag(){
   if(!drag||!drag.item.isConnected){cancelDrag();return}
   const rect=drag.item.getBoundingClientRect();
   drag.offset=drag.startY-rect.top;
+  const positions=drag.items.map(item=>item.getBoundingClientRect());
+  const previous=positions[drag.from-1],following=positions[drag.from+1];
+  drag.others=drag.items.filter(item=>item!==drag.item);
+  drag.centers=positions.flatMap((item,i)=>i===drag.from?[]:[window.scrollY+item.top+item.height/2]);
+  drag.shiftDown=rect.height+(previous?Math.max(0,rect.top-previous.bottom):0);
+  drag.shiftUp=rect.height+(following?Math.max(0,following.top-rect.bottom):0);
   const ghost=document.createElement('div');
   ghost.className='dragGhost';
   ghost.setAttribute('aria-hidden','true');
@@ -1507,6 +1515,7 @@ function liftDrag(){
   drag.ghost=ghost;
   document.body.append(ghost);
   drag.item.classList.add('dragSource');
+  drag.list.classList.add('dragSorting');
   updateDragFrame();
 }
 function updateDragFrame(){
@@ -1517,15 +1526,19 @@ function updateDragFrame(){
     drag.y>lower-area?Math.min(18,(drag.y-(lower-area))/4):0;
   if(speed)window.scrollBy(0,speed);
   drag.ghost.style.top=(drag.y-drag.offset)+'px';
-  const others=drag.items.filter(item=>item!==drag.item);
-  const next=others.findIndex(item=>{
-    const rect=item.getBoundingClientRect();
-    return drag.y<rect.top+rect.height/2;
-  });
-  drag.to=next<0?others.length:next;
-  drag.mark?.classList.remove('dragBefore','dragAfter');
-  drag.mark=next<0?others[others.length-1]:others[next];
-  drag.mark?.classList.add(next<0?'dragAfter':'dragBefore');
+  const pointerY=drag.y+window.scrollY;
+  const next=drag.centers.findIndex(center=>pointerY<center);
+  const to=next<0?drag.others.length:next;
+  if(to!==drag.to){
+    drag.to=to;
+    drag.items.forEach((item,index)=>{
+      const shift=index>=to&&index<drag.from?drag.shiftDown:index>drag.from&&index<=to?-drag.shiftUp:0;
+      item.style.setProperty('--drag-shift',shift+'px');
+    });
+    drag.mark?.classList.remove('dragBefore','dragAfter');
+    drag.mark=next<0?drag.others[drag.others.length-1]:drag.others[next];
+    drag.mark?.classList.add(next<0?'dragAfter':'dragBefore');
+  }
   drag.frame=requestAnimationFrame(updateDragFrame);
 }
 function moveDrag(x,y){
@@ -1541,6 +1554,8 @@ function cancelDrag(){
   if(!drag)return;
   clearTimeout(drag.timer);
   cancelAnimationFrame(drag.frame);
+  drag.list.classList.remove('dragSorting');
+  drag.items.forEach(item=>item.style.removeProperty('--drag-shift'));
   drag.item.classList.remove('dragSource');
   drag.mark?.classList.remove('dragBefore','dragAfter');
   drag.ghost?.remove();
