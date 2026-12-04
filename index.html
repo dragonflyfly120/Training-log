@@ -81,7 +81,8 @@ body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .specLock input{min-height:0}
 .nav button{flex:1 1 0;padding-inline:4px;white-space:nowrap}
 .pickerTraining{grid-template-columns:minmax(0,1fr)}
-[data-sort-item]{-webkit-touch-callout:none;user-select:none;cursor:grab}
+[data-sort-item]{cursor:grab}
+[data-sort-item],[data-sort-item] *,.dragGhost,.dragGhost *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 [data-sort-item]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .dragSource{visibility:hidden}
 .dragSorting>[data-sort-item]{transform:translate3d(0,var(--drag-shift,0px),0)}
@@ -679,7 +680,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.29，重新載入 App">V0.9.29 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.30，重新載入 App">V0.9.30 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1490,6 +1491,9 @@ function beginDrag(target,x,y,touchId=null){
 }
 function liftDrag(){
   if(!drag||!drag.item.isConnected){cancelDrag();return}
+  const selection=window.getSelection();
+  if(selection&&!selection.isCollapsed&&
+    (drag.item.contains(selection.anchorNode)||drag.item.contains(selection.focusNode)))selection.removeAllRanges();
   const rect=drag.item.getBoundingClientRect();
   drag.offset=drag.startY-rect.top;
   const positions=drag.items.map(item=>item.getBoundingClientRect());
@@ -1591,9 +1595,12 @@ app.addEventListener('mousedown',event=>{
 });
 document.addEventListener('mousemove',event=>{if(drag&&drag.touchId===null)moveDrag(event.clientX,event.clientY)});
 document.addEventListener('mouseup',event=>{if(drag&&drag.touchId===null)dropDrag(event)});
-app.addEventListener('contextmenu',event=>{
-  if(event.target.closest('[data-sort-item]')&&!event.target.closest('button,input,select,textarea,a'))event.preventDefault();
-});
+for(const eventType of ['contextmenu','selectstart']){
+  app.addEventListener(eventType,event=>{
+    const target=event.target instanceof Element?event.target:event.target.parentElement;
+    if(target?.closest('[data-sort-item]')&&!target.closest('button,input,select,textarea,a'))event.preventDefault();
+  });
+}
 app.addEventListener('click',event=>{
   if(Date.now()<ignoreDragClickUntil){event.preventDefault();event.stopImmediatePropagation()}
 },true);
