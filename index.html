@@ -106,7 +106,7 @@ const EQUIPMENT_CATALOG={
     器械Tbar:[['',true,'Tbar']],
   },
   手臂:{
-    二頭彎舉:[['啞鈴',false,'二頭 啞鈴'],['器械',true,'二頭 器械'],['牧師椅',false,'二頭 牧師椅'],['W 槓',true]],
+    二頭彎舉:[['啞鈴',false,'二頭 啞鈴'],['器械',true,'二頭 器械'],['牧師椅',true,'二頭 牧師椅'],['W 槓',false]],
     三頭屈伸:[['啞鈴',false],['器械',true],['cable 直下',false,'三頭 直下 cable'],['cable 過頭',false,'三頭 過頭 cable']],
   },
   腹:{
@@ -117,9 +117,21 @@ const EQUIPMENT_CATALOG={
   },
 };
 function migrateEquipmentCatalog(){
-  if(db.equipmentCatalogVersion===1)return;
+  if(db.equipmentCatalogVersion===2)return;
   const gyms=db.gyms.filter(gym=>['健工','健身工廠'].includes(gym)||gym.toLowerCase().replace(/\s/g,'')==='morefit');
   if(!gyms.length)return;
+  if(db.equipmentCatalogVersion===1){
+    for(const exercise of db.lib){
+      if(!gyms.includes(exercise.gym)||exercise.part!=='手臂')continue;
+      if(exercise.name==='二頭彎舉 牧師椅')exercise.fixedZeroBase=false;
+      if(exercise.name==='二頭彎舉 W 槓'){
+        exercise.fixedZeroBase=true;
+        exercise.base=0;
+      }
+    }
+    db.equipmentCatalogVersion=2;
+    return;
+  }
   const used=new Set(),catalog=[];
   for(const gym of gyms){
     for(const [part,families] of Object.entries(EQUIPMENT_CATALOG)){
@@ -141,7 +153,7 @@ function migrateEquipmentCatalog(){
   db.lib=[...catalog,...remainder];
   const parts=Object.keys(EQUIPMENT_CATALOG);
   db.parts=[...parts,...db.parts.filter(part=>!parts.includes(part))];
-  db.equipmentCatalogVersion=1;
+  db.equipmentCatalogVersion=2;
 }
 const TYPES=['暖身組','正式組','超級組','遞減組'],KEY='training-log.v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},clone=o=>JSON.parse(JSON.stringify(o)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(Number(n).toFixed(2)).toString(),num=v=>Number(v)||0;
 function seed(){let gyms=['健工','MoreFit'],lib=gyms.flatMap((gym,g)=>Object.entries(SEED).flatMap(([part,names],p)=>names.map((name,i)=>({id:`${g}-${p}-${i}`,gym,part,name,unit:'kg',mode:'total',base:0,load:0,note:'',archived:false}))));return {version:1,gyms,parts:Object.keys(SEED),lib,sessions:[],selection:{gym:gyms[0],part:'胸',exercise:lib[0].id,remember:{}},active:null,draft:null};}
@@ -637,7 +649,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.17，重新載入 App">V0.9.17 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.18，重新載入 App">V0.9.18 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
