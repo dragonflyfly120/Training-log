@@ -118,10 +118,9 @@ const EQUIPMENT_CATALOG={
     蝴蝶機後飛鳥:[['',true]],
   },
   背:{
-    滑輪下拉:[['cable 寬握',false,'滑輪下拉 寬握'],['cable 窄握',false,'滑輪下拉 窄握']],
-    '坐姿划船－對握':[['一般器械 寬握',true],['一般器械 窄握',true],['單臂器械',true],['cable 寬握',false],['cable 窄握',false]],
-    '坐姿划船－反握':[['一般器械',true,'器械划船 反手'],['單臂器械',true]],
-    器械下拉:[['正握',true],['反握',true,'器械下拉 反手']],
+    滑輪下拉:[['cable - 寬握',false,'滑輪下拉 寬握'],['cable - 窄握',false,'滑輪下拉 窄握']],
+    坐姿划船:[['一般器械 - 對握寬握',true],['一般器械 - 對握窄握',true],['單臂器械 - 對握',true],['cable - 對握寬握',false],['cable - 對握窄握',false],['一般器械 - 反握',true,'器械划船 反手'],['單臂器械 - 反握',true]],
+    器械下拉:[['- 正握',true],['- 反握',true,'器械下拉 反手']],
     引體向上:[['器械',true,'引體向上']],
     器械Tbar:[['',true,'Tbar']],
   },
@@ -175,12 +174,49 @@ function migrateEquipmentCatalog(){
   db.parts=[...parts,...db.parts.filter(part=>!parts.includes(part))];
   db.equipmentCatalogVersion=2;
 }
+// Move grip words (對握、寬握、窄握…) to the end of an exercise name after " - ".
+function gripName(name){
+  name=String(name??'');
+  if(!name.includes('握')||name.includes(' - '))return name;
+  const rest=[],grips=[];
+  for(const token of name.trim().split(/\s+/)){
+    const parts=token.split('－');
+    if(parts.length>1&&parts.some(part=>part.includes('握'))){
+      for(const part of parts.filter(Boolean))(part.includes('握')?grips:rest).push(part);
+    }else(token.includes('握')?grips:rest).push(token);
+  }
+  return grips.length?[...rest,'-',grips.join('')].join(' '):name;
+}
+function gripFamily(family){
+  if(!family||!family.includes('握'))return family;
+  const base=family.split('－').filter(part=>part&&!part.includes('握')).join('－');
+  return base||family;
+}
+function migrateGripNames(){
+  if(db.gripNamesVersion===1)return;
+  for(const e of db.lib){
+    e.name=gripName(e.name);
+    if(e.family)e.family=gripFamily(e.family);
+  }
+  const visit=value=>{
+    if(Array.isArray(value)){value.forEach(visit);return}
+    if(!value||typeof value!=='object')return;
+    if(typeof value.name==='string'&&'exercise' in value){
+      value.name=gripName(value.name);
+      if(value.family)value.family=gripFamily(value.family);
+    }
+    Object.values(value).forEach(visit);
+  };
+  visit([db.sessions,db.active,db.draft,db.deletionHistory]);
+  db.gripNamesVersion=1;
+}
 const TYPES=['暖身組','正式組','超級組','遞減組'],KEY='training-log.v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},clone=o=>JSON.parse(JSON.stringify(o)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(Number(n).toFixed(2)).toString(),num=v=>Number(v)||0;
 function seed(){let gyms=['健工','MoreFit'],lib=gyms.flatMap((gym,g)=>Object.entries(SEED).flatMap(([part,names],p)=>names.map((name,i)=>({id:`${g}-${p}-${i}`,gym,part,name,unit:'kg',mode:'total',base:0,load:0,note:'',archived:false}))));return {version:1,gyms,parts:Object.keys(SEED),lib,sessions:[],selection:{gym:gyms[0],part:'胸',exercise:lib[0].id,remember:{}},active:null,draft:null};}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||seed();if(db.version!==1)throw Error('版本不符')}catch(e){db=seed()}let tab='home',summaryId=null,editId=null,settingsGym=db.selection.gym,settingsPart=db.selection.part,historyGym='',historyPart='',historyEx='',historySort='desc',settingsEdit=null,err='';
 let startDate=today(),startGym=db.selection.gym,historyView='calendar',month=today().slice(0,7),day='',editSessionId=null,editReturn='work',editBuffer=null,editGym=null;
 if(db.draft?.editId){db.draft=null;}
 migrateEquipmentCatalog();
+migrateGripNames();
 ensureCardioLibrary();
 
 function persist(){try{pruneDeletionHistory();localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){err='無法儲存到本機，請先匯出備份。';return false}}
@@ -345,7 +381,7 @@ function options(a,v){return a.map(x=>{let [k,n]=Array.isArray(x)?x:[x,x];return
 function exerciseFamilyKey(e){return e.family?'family:'+e.family:'exercise:'+e.id}
 function exerciseVariant(e){
   const prefix=e.family+' ';
-  return e.family&&e.name.startsWith(prefix)?e.name.slice(prefix.length):e.name;
+  return e.family&&e.name.startsWith(prefix)?e.name.slice(prefix.length).replace(/^- /,''):e.name;
 }
 function exerciseFamilies(entries){
   const families=new Map();
@@ -710,7 +746,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.39，重新載入 App">V0.9.39 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.40，重新載入 App">V0.9.40 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
