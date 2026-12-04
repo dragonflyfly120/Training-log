@@ -153,7 +153,15 @@ ensureCardioLibrary();
 
 function persist(){try{pruneDeletionHistory();localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){err='無法儲存到本機，請先匯出備份。';return false}}
 const $=id=>document.getElementById(id),lib=id=>db.lib.find(e=>e.id===id),available=(g,p)=>db.lib.filter(e=>e.gym===g&&(!p||e.part===p)&&!e.archived),sel=()=>historyWork?.selection||db.selection;
-function ensureSelection(){let s=sel();if(!db.gyms.includes(s.gym))s.gym=db.gyms[0];if(!db.parts.includes(s.part))s.part=db.parts[0];let a=available(s.gym,s.part);if(!a.some(e=>e.id===s.exercise))s.exercise=a.find(e=>e.id===s.remember[s.gym+'|'+s.part])?.id||a[0]?.id||'';}
+function ensureSelection(){
+  const s=sel();
+  if(!db.gyms.includes(s.gym))s.gym=db.gyms[0];
+  if(!db.parts.includes(s.part))s.part=db.parts[0];
+  const entries=available(s.gym,s.part);
+  if(!s.exercise&&s.pendingFamily&&entries.some(e=>exerciseFamilyKey(e)===s.pendingFamily))return;
+  delete s.pendingFamily;
+  if(!entries.some(e=>e.id===s.exercise))s.exercise=entries.find(e=>e.id===s.remember[s.gym+'|'+s.part])?.id||entries[0]?.id||'';
+}
 function entry(id){let e=lib(id);if(e?.part==='有氧')return {exercise:id,name:e.name,part:e.part,cardio:true,speedLevel:'',inclineLevel:0,minutes:''};return {exercise:id,name:e?.name||'',part:e?.part||'',unit:e?.unit||'kg',mode:e?.mode||'total',base:e?.base??0,load:e?.load??0,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:'',split:false,left:null,right:null};}
 function ensureCardioLibrary(){
   if(!db.parts.includes('有氧'))db.parts.push('有氧');
@@ -265,18 +273,65 @@ function resumeTab(section){
   }
   show(memory.view,memory);
 }
-function choose(k,v){let s=sel();if(k==='gym')return;s[k]=v;if(k!=='exercise')s.exercise=s.remember[s.gym+'|'+s.part]||'';ensureSelection();s.remember[s.gym+'|'+s.part]=s.exercise;setWorkDraft(blankDraft());persist();render()}
-function options(a,v){return a.map(x=>{let [k,n]=Array.isArray(x)?x:[x,x];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`}).join('')}
-function equipmentOptions(entries,selected){
-  const families=new Map();
-  for(const entry of entries){
-    const key=entry.family||'';
-    if(!families.has(key))families.set(key,[]);
-    families.get(key).push([entry.id,entry.name]);
+function choose(k,v){
+  const s=sel();
+  if(k==='gym')return;
+  if(k==='family'){
+    const entries=available(s.gym,s.part).filter(e=>exerciseFamilyKey(e)===v);
+    if(!entries.length)return;
+    if(entries.length===1&&exerciseVariant(entries[0])===entries[0].name){
+      s.exercise=entries[0].id;
+      delete s.pendingFamily;
+    }else{
+      s.exercise='';
+      s.pendingFamily=v;
+    }
+  }else{
+    const current=available(s.gym,s.part).find(e=>e.id===s.exercise);
+    if(k==='exercise'&&!v&&current)s.pendingFamily=exerciseFamilyKey(current);
+    else delete s.pendingFamily;
+    s[k]=v;
+    if(k==='part')s.exercise=s.remember[s.gym+'|'+s.part]||'';
   }
-  return [...families].map(([family,items])=>family
-    ?`<optgroup label="${esc(family)}">${options(items,selected)}</optgroup>`
-    :options(items,selected)).join('');
+  ensureSelection();
+  if(s.exercise)s.remember[s.gym+'|'+s.part]=s.exercise;
+  setWorkDraft(blankDraft());
+  persist();
+  render();
+}
+function options(a,v){return a.map(x=>{let [k,n]=Array.isArray(x)?x:[x,x];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`}).join('')}
+function exerciseFamilyKey(e){return e.family?'family:'+e.family:'exercise:'+e.id}
+function exerciseVariant(e){
+  const prefix=e.family+' ';
+  return e.family&&e.name.startsWith(prefix)?e.name.slice(prefix.length):e.name;
+}
+function exerciseFamilies(entries){
+  const families=new Map();
+  for(const e of entries){
+    const key=exerciseFamilyKey(e);
+    if(!families.has(key))families.set(key,{label:e.family||e.name,entries:[]});
+    families.get(key).entries.push(e);
+  }
+  return families;
+}
+function workoutExerciseFields(s){
+  const entries=available(s.gym,s.part),families=exerciseFamilies(entries);
+  const current=entries.find(e=>e.id===s.exercise);
+  const key=current?exerciseFamilyKey(current):s.pendingFamily;
+  const variants=families.get(key)?.entries||[];
+  const variantPicker=variants.length>1||variants.some(e=>exerciseVariant(e)!==e.name);
+  return `<div class="grid">${field('部位',`<select aria-label="部位" onchange="choose('part',this.value)">${options(db.parts,s.part)}</select>`)}
+    ${field('動作類別',`<select aria-label="動作類別" onchange="choose('family',this.value)">${options(families.size?[...families].map(([id,family])=>[id,family.label]):[['','無可用動作']],key||'')}</select>`)}</div>
+    ${variantPicker?`<div class="field">${field('器材／變體',`<select aria-label="器材／變體" onchange="choose('exercise',this.value)">${options([['','請選擇'],...variants.map(e=>[e.id,exerciseVariant(e)])],s.exercise)}</select>`)}</div>`:''}`;
+}
+function equipmentOptions(entries,selected){
+  const groups=new Map();
+  for(const e of entries){
+    const label=e.family?e.part+' · '+e.family:e.part;
+    if(!groups.has(label))groups.set(label,[]);
+    groups.get(label).push([e.id,exerciseVariant(e)]);
+  }
+  return [...groups].map(([label,items])=>`<optgroup label="${esc(label)}">${options(items,selected)}</optgroup>`).join('');
 }
 function segment(values,current,fn){return `<div class="seg">${values.map(([v,n])=>`<button class="${v===current?'active':''}" data-value="${esc(v)}" onclick="${fn}(this.dataset.value)">${esc(n)}</button>`).join('')}</div>`}
 function field(label,content){return `<div><label>${label}</label>${content}</div>`}
@@ -302,7 +357,7 @@ function entryHTML(e,i,d){
   if(e.cardio)return cardioEditor(e,i);
   const locked=lockedSpec(e)?' disabled class="lockedSpec"':'';
   const baseLocked=locked||(zeroBaseLocked(e)?' disabled class="lockedSpec"':'');
-  return `<div class="panel"><div class="row between"><h3>${d.type==='遞減組'?`重量階段 ${i+1}`:d.type==='超級組'?`動作 ${i+1}`:esc(lib(e.exercise)?.name||e.name||'請選動作')}</h3>${d.entries.length>2?`<button class="small danger" onclick="removeEntry(${i})">移除</button>`:''}</div>${d.type==='超級組'?field('器材／動作',`<select onchange="changeEntry(${i},'exercise',this.value)"><option value="">請選擇</option>${options(available(tab==='edit'?editGym:sel().gym).filter(x=>x.part!=='有氧').map(x=>[x.id,x.part+' · '+x.name]),e.exercise)}</select>`):''}<div class="field grid">${field('重量模式',`<select${locked} onchange="changeEntry(${i},'mode',this.value)">${options([['total','總重量'],['side','單邊重量']],e.mode)}</select>`)}${field('單位',`<select${locked} onchange="changeEntry(${i},'unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}</div><div class="grid three">${['base','load'].map((k,j)=>field(j?'額外負重':'初始重量',`<input type="number" min="0" step="any" inputmode="decimal" value="${esc(e[k])}"${k==='base'?baseLocked:''} oninput="setNumber(${i},'${k}',this)">`)).join('')}${field(e.mode==='side'?'單邊總重':'總重',`<div id="weight-${i}" class="weightConversion" style="font-size:16px;font-weight:700;line-height:1.4;padding-top:4px">${weightConversion(e)}</div>`)}</div>${locked?'<small>器材規格已鎖定，可調整額外負重。</small>':baseLocked?'<small>初始重量固定為 0。</small>':''}<div class="rule"></div>${repFields(i,e)}<small>自主＝標準完成；捕手／代償分開填；RIR 不計入完成次數。</small><details><summary>更多紀錄（選填）</summary><div class="grid field">${field('第幾下力竭',`<input type="number" min="1" step="1" value="${esc(e.failure)}" oninput="setNumber(${i},'failure',this)">`)}${field('第幾下開始變形',`<input type="number" min="1" step="1" value="${esc(e.form)}" oninput="setNumber(${i},'form',this)">`)}</div>${field('備註',`<textarea rows="2" oninput="changeEntry(${i},'note',this.value)">${esc(e.note)}</textarea>`)}</details></div>`}
+  return `<div class="panel"><div class="row between"><h3>${d.type==='遞減組'?`重量階段 ${i+1}`:d.type==='超級組'?`動作 ${i+1}`:esc(lib(e.exercise)?.name||e.name||'請選動作')}</h3>${d.entries.length>2?`<button class="small danger" onclick="removeEntry(${i})">移除</button>`:''}</div>${d.type==='超級組'?field('器材／動作',`<select onchange="changeEntry(${i},'exercise',this.value)"><option value="">請選擇</option>${equipmentOptions(available(tab==='edit'?editGym:sel().gym).filter(x=>x.part!=='有氧'),e.exercise)}</select>`):''}<div class="field grid">${field('重量模式',`<select${locked} onchange="changeEntry(${i},'mode',this.value)">${options([['total','總重量'],['side','單邊重量']],e.mode)}</select>`)}${field('單位',`<select${locked} onchange="changeEntry(${i},'unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}</div><div class="grid three">${['base','load'].map((k,j)=>field(j?'額外負重':'初始重量',`<input type="number" min="0" step="any" inputmode="decimal" value="${esc(e[k])}"${k==='base'?baseLocked:''} oninput="setNumber(${i},'${k}',this)">`)).join('')}${field(e.mode==='side'?'單邊總重':'總重',`<div id="weight-${i}" class="weightConversion" style="font-size:16px;font-weight:700;line-height:1.4;padding-top:4px">${weightConversion(e)}</div>`)}</div>${locked?'<small>器材規格已鎖定，可調整額外負重。</small>':baseLocked?'<small>初始重量固定為 0。</small>':''}<div class="rule"></div>${repFields(i,e)}<small>自主＝標準完成；捕手／代償分開填；RIR 不計入完成次數。</small><details><summary>更多紀錄（選填）</summary><div class="grid field">${field('第幾下力竭',`<input type="number" min="1" step="1" value="${esc(e.failure)}" oninput="setNumber(${i},'failure',this)">`)}${field('第幾下開始變形',`<input type="number" min="1" step="1" value="${esc(e.form)}" oninput="setNumber(${i},'form',this)">`)}</div>${field('備註',`<textarea rows="2" oninput="changeEntry(${i},'note',this.value)">${esc(e.note)}</textarea>`)}</details></div>`}
 function validate(d){if(d.entries.some(e=>!lib(e.exercise)&&!((tab==='edit'||tab==='addExerciseSet')&&e.exercise&&e.name)))return '請選擇每個動作。';if(d.type==='超級組'&&new Set(d.entries.map(e=>e.exercise)).size!==d.entries.length)return '超級組請選擇不同動作。';for(let e of d.entries){if(e.cardio){
   if(d.entries.length!==1||d.type!=='正式組')return '請分開記錄有氧。';
   if(!Number.isFinite(Number(e.minutes))||num(e.minutes)<=0)return '請填大於 0 的時間。';
@@ -568,10 +623,10 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.15，重新載入 App">V0.9.15 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.16，重新載入 App">V0.9.16 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
-function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
+function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
 function discardEmpty(){if(db.active?.sets.length||!confirm('取消這次尚未記錄的訓練？'))return;db.active=null;db.draft=null;persist();show('home')}
 function partLabel(part){return `<span class="partLabel" data-part="${esc(part)}"${colorStyle('parts',part,'part')}>${esc(part)}</span>`}
 function partsFor(s){return [...new Set(s.sets.flatMap(t=>t.entries.map(e=>e.part)).filter(Boolean))]}
@@ -714,7 +769,7 @@ function recordBlocks(a){
   const groups=orderedGroups(a);
   return `<section id="records"><div class="row between"><h2>本次紀錄</h2><button class="small" onclick="document.getElementById('entryForm').scrollIntoView({block:'start'})">＋ 下一組</button></div>${groups.length?groups.map((g,index)=>`<div class="panel recordBlock">${exerciseCardHeading(g,index,'')}${tableFor(g,a,'')}</div>`).join(''):'<div class="panel empty">尚未記錄。</div>'}</section>`;
 }
-function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();return `<header><div><h1>${historyWork?'編輯歷史訓練':'本次訓練'}</h1><p class="muted">${esc(a.date)} · ${esc(a.gym)}</p></div>${historyWork?'<button class="small" onclick="finish()">完成編輯</button>':''}</header><div class="grid"><button class="secondary" onclick="document.getElementById('records').scrollIntoView({block:'start'})">查看紀錄 · ${a.sets.length} 組 ↓</button><button ${historyWork||a.sets.length?'class="primary" onclick="finish()"':'class="secondary" onclick="discardEmpty()"'}>${historyWork?'返回統整':a.sets.length?'結束訓練':'取消訓練'}</button></div><section id="entryForm"><div class="panel"><div class="grid">${field('部位',`<select onchange="choose('part',this.value)">${options(db.parts,s.part)}</select>`)}${field('器材／動作',`<select onchange="choose('exercise',this.value)"><option value="">請選擇</option>${equipmentOptions(available(a.gym,s.part),s.exercise)}</select>`)}</div></div>${s.exercise?`<div class="row between"><h2>${d.entries[0]?.cardio?'新增有氧':'新增組別'}</h2><span class="tag">${a.sets.length} 組已儲存</span></div>${editor(d)}<div class="field"><button class="primary" onclick="saveSet()">${d.entries[0]?.cardio?'儲存有氧':'儲存這一組'}</button></div>`:'<div class="panel empty">此部位尚無器材，請先到管理新增。</div>'}</section>${recordBlocks(a)}<button class="primary" ${historyWork||a.sets.length?'':'disabled'} onclick="finish()">${historyWork?'完成編輯 · 返回統整':'結束訓練 · 查看統整'}</button>${!historyWork&&a.sets.length?'<div class="workoutActions"><button class="secondary danger" onclick="deleteWorkout(true)">刪除本次訓練</button></div>':''}`}
+function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();return `<header><div><h1>${historyWork?'編輯歷史訓練':'本次訓練'}</h1><p class="muted">${esc(a.date)} · ${esc(a.gym)}</p></div>${historyWork?'<button class="small" onclick="finish()">完成編輯</button>':''}</header><div class="grid"><button class="secondary" onclick="document.getElementById('records').scrollIntoView({block:'start'})">查看紀錄 · ${a.sets.length} 組 ↓</button><button ${historyWork||a.sets.length?'class="primary" onclick="finish()"':'class="secondary" onclick="discardEmpty()"'}>${historyWork?'返回統整':a.sets.length?'結束訓練':'取消訓練'}</button></div><section id="entryForm"><div class="panel">${workoutExerciseFields(s)}</div>${s.exercise?`<div class="row between"><h2>${d.entries[0]?.cardio?'新增有氧':'新增組別'}</h2><span class="tag">${a.sets.length} 組已儲存</span></div>${editor(d)}<div class="field"><button class="primary" onclick="saveSet()">${d.entries[0]?.cardio?'儲存有氧':'儲存這一組'}</button></div>`:`<div class="panel empty">${s.pendingFamily?'請選擇器材／變體。':'此部位尚無器材，請先到管理新增。'}</div>`}</section>${recordBlocks(a)}<button class="primary" ${historyWork||a.sets.length?'':'disabled'} onclick="finish()">${historyWork?'完成編輯 · 返回統整':'結束訓練 · 查看統整'}</button>${!historyWork&&a.sets.length?'<div class="workoutActions"><button class="secondary danger" onclick="deleteWorkout(true)">刪除本次訓練</button></div>':''}`}
 function group(s){
   const groups=new Map();
   s.sets.forEach((set,i)=>set.entries.forEach((e,j)=>{
@@ -816,6 +871,7 @@ function reopen(){
   if(!session)return;
   const selection=clone(db.selection);
   selection.gym=session.gym;
+  delete selection.pendingFamily;
   selection.exercise=selection.remember[session.gym+'|'+selection.part]||'';
   historyWork={id:session.id,parent:summaryParent,selection,draft:null};
   ensureSelection();
