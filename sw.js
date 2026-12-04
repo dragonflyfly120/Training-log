@@ -1,4 +1,4 @@
-const CACHE='training-log-0.9.23';
+const CACHE='training-log-0.9.24';
 const PAGE='./index.html';
 const FILES=['./',PAGE,'./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 
