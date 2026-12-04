@@ -709,7 +709,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.34，重新載入 App">V0.9.34 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.35，重新載入 App">V0.9.35 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -721,7 +721,7 @@ function setDescription(session,index){
   if(!block)return '';
   return blockMovements(block,session).flatMap(exercise=>{
     const row=exercise.rows.find(row=>row.i===index);
-    return row?[`${exercise.name} 第 ${row.number} 組`]:[];
+    return row?[`${exercise.name} ${setNumberLabel(row)}`]:[];
   }).join('、');
 }
 function exerciseActions(exercise,sessionId){
@@ -767,7 +767,25 @@ function tagWorkoutSets(session,sets){
   }
   return result;
 }
-function blockMovements(block,session){return group(session,block.sets)}
+function blockMovements(block,session){
+  const superNumbers=new Map();
+  for(const index of block.sets){
+    if(session.sets[index].type==='超級組')superNumbers.set(index,'S'+(superNumbers.size+1));
+  }
+  return group(session,block.sets).map(movement=>{
+    const ownNumbers=new Map();
+    const rows=movement.rows.map(row=>{
+      if(superNumbers.has(row.i))return {...row,number:superNumbers.get(row.i)};
+      if(!ownNumbers.has(row.i))ownNumbers.set(row.i,ownNumbers.size+1);
+      return {...row,number:ownNumbers.get(row.i)};
+    });
+    return {...movement,rows};
+  });
+}
+function setNumberLabel(row){
+  if(row.type==='超級組'&&String(row.number).startsWith('S'))return String(row.number);
+  return `第 ${row.number} ${row.e.cardio?'筆':'組'}`;
+}
 function exerciseEditSession(){return findWorkout(exerciseEditContext?.sessionId)}
 function openExerciseEdit(exerciseId,sessionId){
   const session=sessionId?findWorkout(sessionId):workSession();
@@ -817,7 +835,7 @@ function reorderItems(items,from,to){
   result.splice(to,0,result.splice(from,1)[0]);
   return result;
 }
-function reorderWorkout(kind,from,to){
+function reorderWorkout(kind,from,to,movementId){
   if(from===to)return;
   const session=kind==='exercise'?workSession():exerciseEditSession();
   if(!session)return;
@@ -830,7 +848,8 @@ function reorderWorkout(kind,from,to){
   }else{
     const block=blocks.find(g=>g.id===exerciseEditContext.exerciseId);
     if(!block)return;
-    const indices=[...block.sets];
+    const movement=blockMovements(block,session).find(item=>item.id===movementId);
+    const indices=[...(movement?.sets||[])];
     if(indices[from]==null||indices[to]==null)return;
     const reordered=reorderItems(indices.map(i=>sets[i]),from,to);
     sets=[...sets];
@@ -954,13 +973,18 @@ function replaceExerciseForm(session,group){
 function exerciseEditPage(){
   const session=exerciseEditSession();
   if(!session)return `<button onclick="closeExerciseEdit()">返回</button>`;
-  const groups=workoutBlocks(session);
-  const group=groups.find(g=>g.id===exerciseEditContext.exerciseId);
-  return `<header><div><h1>${esc(exerciseEditContext.name)}</h1><small>${esc(session.date)} · ${esc(session.gym)}</small></div></header><div class="grid"><button class="primary" onclick="closeExerciseEdit()">完成</button><button class="secondary" onclick="cancelExerciseEdit()">取消</button></div>
-    ${replaceExerciseForm(session,group)}
-    <div class="panel"><div class="row between"><h2>組別</h2><button class="small primary" onclick="startExerciseSet()">＋ 新增一組</button></div>
-    ${group?.sets.size>1?'<p class="muted">長按組別後拖曳排序。</p>':''}
-    ${group?blockTable(group,session,true):'<p class="muted">這個動作目前沒有組別。</p>'}</div>`;
+  const blocks=workoutBlocks(session);
+  const index=blocks.findIndex(item=>item.id===exerciseEditContext.exerciseId);
+  const block=blocks[index];
+  const movements=block?blockMovements(block,session):[];
+  const title=movements.length>1?'動作'+movements.map((_,i)=>exerciseNumber(i).slice(2)).join('、'):exerciseNumber(Math.max(0,index));
+  return `<header><div><h1>${title}</h1><small>${esc(session.date)} · ${esc(session.gym)}</small></div></header><div class="grid"><button class="primary" onclick="closeExerciseEdit()">完成</button><button class="secondary" onclick="cancelExerciseEdit()">取消</button></div>
+    ${replaceExerciseForm(session,block)}
+    ${movements.some(movement=>movement.sets.size>1)?'<p class="muted">長按組別，可在同一個動作內拖曳排序。超級組會一起移動。</p>':''}
+    ${movements.map((movement,i)=>`<section class="panel" data-movement-editor="${esc(movement.id)}">
+      ${movementHeading(movement,movements.length>1?i:Math.max(0,index),`<button class="small primary" data-id="${esc(movement.id)}" onclick="startExerciseSet(this.dataset.id)">＋ 新增一組</button>`)}
+      ${tableFor(movement,session,session.id,true)}</section>`).join('')||
+      '<div class="panel"><p class="muted">這個動作目前沒有組別。</p><button class="primary" onclick="startExerciseSet()">＋ 新增一組</button></div>'}`;
 }
 function addExerciseSetPage(){
   const session=exerciseEditSession(),context=exerciseEditContext;
@@ -975,29 +999,18 @@ const SET_TRASH_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 function tableFor(g,s,sessionId,editable=false){
   const hasCardio=g.rows.some(row=>row.e.cardio),hasStrength=g.rows.some(row=>!row.e.cardio);
   const rows=exerciseSets(g);
-  return `<div class="tableWrap"><table class="recordTable${editable?' exerciseEditTable':''}"><thead><tr><th>組別</th>${hasStrength?'<th>重量</th><th class="repCell">次數</th>':''}${hasCardio?'<th>速度</th><th>坡度</th><th>時間</th>':''}${editable?'<th><span class="srOnly">操作</span></th>':''}</tr></thead><tbody ${editable&&rows.length>1?'data-sort-kind="set"':''}>${rows.map(r=>{
+  return `<div class="tableWrap"><table class="recordTable${editable?' exerciseEditTable':''}"><thead><tr><th>組別</th>${hasStrength?'<th>重量</th><th class="repCell">次數</th>':''}${hasCardio?'<th>速度</th><th>坡度</th><th>時間</th>':''}${editable?'<th><span class="srOnly">操作</span></th>':''}</tr></thead><tbody ${editable&&rows.length>1?`data-sort-kind="set" data-movement-id="${esc(g.id)}"`:''}>${rows.map(r=>{
     const set=s.sets[r.i],e=r.e;
     const basis=commonWeightProfile(r.entries)?initialWeight(e):'';
     const metrics=qualityLines(r.entries).map(line=>`<small>${esc(line)}</small>`).join('');
     const strengthCells=e.cardio?'<td></td><td></td>':`<td>${esc(loadSequence(r.entries,true))}${basis?`<small class="rowBasis">${esc(basis)} +</small>`:''}</td><td class="repCell"><span class="repSequence">${esc(r.entries.map(reps).join(' → '))}</span>${metrics}</td>`;
     const cardioCells=e.cardio?cardioValues(e).map(value=>`<td>${esc(value)}</td>`).join(''):'<td></td><td></td><td></td>';
-    return `<tr ${editable&&rows.length>1?'data-sort-item tabindex="0"':''}><td><b>${r.number}</b>${e.cardio?'':`<small class="setType" data-type="${esc(r.type)}"${colorStyle('types',r.type,'type')}>${esc(r.type.replace('組',''))}</small>`}</td>${hasStrength?strengthCells:''}${hasCardio?cardioCells:''}${editable?`<td class="setActionCell"><div class="setActions"><button class="small editBtn setIcon" aria-label="修改第 ${r.number} 組" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="editSet(this.dataset.id,this.dataset.session)">${SET_EDIT_ICON}</button><button class="small editBtn setIcon secondary danger" aria-label="刪除第 ${r.number} 組" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="deleteSet(this.dataset.id,this.dataset.session)">${SET_TRASH_ICON}</button></div></td>`:''}</tr>`;
+    return `<tr ${editable&&rows.length>1?'data-sort-item tabindex="0"':''}><td><b>${r.number}</b>${e.cardio?'':`<small class="setType" data-type="${esc(r.type)}"${colorStyle('types',r.type,'type')}>${esc(r.type.replace('組',''))}</small>`}</td>${hasStrength?strengthCells:''}${hasCardio?cardioCells:''}${editable?`<td class="setActionCell"><div class="setActions"><button class="small editBtn setIcon" aria-label="修改 ${esc(setNumberLabel(r))}" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="editSet(this.dataset.id,this.dataset.session)">${SET_EDIT_ICON}</button><button class="small editBtn setIcon secondary danger" aria-label="刪除 ${esc(setNumberLabel(r))}" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="deleteSet(this.dataset.id,this.dataset.session)">${SET_TRASH_ICON}</button></div></td>`:''}</tr>`;
   }).join('')}</tbody></table></div>`;
 }
-function blockTable(block,session,editable=false){
-  const movements=blockMovements(block,session);
-  if(movements.length===1&&!block.super)return tableFor(movements[0],session,session.id,editable);
-  if(!editable){
-    return movements.map((movement,i)=>`<div class="field"><h3>${exerciseNumber(i)} · ${esc(movement.name)}</h3>${tableFor(movement,session,session.id)}</div>`).join('');
-  }
-  const sortable=block.sets.size>1;
-  const numbers=new Map(movements.map(movement=>[movement.id,new Map(movement.rows.map(row=>[row.i,row.number]))]));
-  return `<div class="tableWrap"><table class="recordTable"><thead><tr><th>組別</th><th>動作明細</th><th>操作</th></tr></thead>
-    <tbody ${sortable?'data-sort-kind="set"':''}>${[...block.sets].map((index,i)=>{
-      const set=session.sets[index];
-      return `<tr ${sortable?'data-sort-item tabindex="0"':''}><td>${i+1}${set.type==='超級組'?'<small class="setType" data-type="超級組">超級組</small>':''}</td><td>${set.entries.map(entry=>`<div><b>${esc(entry.name)} · 第 ${numbers.get(entry.exercise).get(index)} 組</b><br>${entry.cardio?esc(cardioValues(entry).join(' · ')):`${esc(loadSequence([entry],true))} · ${reps(entry)} 下`}${initialWeight(entry)?`<small>${esc(initialWeight(entry))}</small>`:''}${qualityLines([entry]).map(line=>`<small>${esc(line)}</small>`).join('')}</div>`).join('')}</td>
-      <td class="setActionCell"><div class="setActions"><button class="small editBtn setIcon" aria-label="修改第 ${i+1} 組" data-id="${esc(set.id)}" data-session="${esc(session.id)}" onclick="editSet(this.dataset.id,this.dataset.session)">${SET_EDIT_ICON}</button><button class="small editBtn setIcon danger" aria-label="刪除第 ${i+1} 組" data-id="${esc(set.id)}" data-session="${esc(session.id)}" onclick="deleteSet(this.dataset.id,this.dataset.session)">${SET_TRASH_ICON}</button></div></td></tr>`;
-    }).join('')}</tbody></table></div>`;
+function blockTable(block,session){
+  const movement=blockMovements(block,session)[0];
+  return movement?tableFor(movement,session,session.id):'';
 }
 function exerciseNumber(index){
   const number=index+1;
@@ -1053,7 +1066,7 @@ function workoutTextBlocks(session,renderMovement){
 }
 function summaryText(s){
   return [`訓練日期：${s.date}`,`健身房：${s.gym}`,...partStats(s,group(s)).map(stats=>`${stats.part}：${partCountText(stats)}`),
-    ...workoutTextBlocks(s,g=>exerciseSets(g).map(r=>`  第 ${r.number} ${r.e.cardio?'筆':r.type==='遞減組'?'組':`組 ${r.type}`}｜${setLine(r)}`))
+    ...workoutTextBlocks(s,g=>exerciseSets(g).map(r=>`  ${setNumberLabel(r)}${r.e.cardio||r.type==='遞減組'?'':' '+r.type}｜${setLine(r)}`))
   ].join('\n');
 }
 function currentSummary(){return db.sessions.find(s=>s.id===summaryId)}
@@ -1627,7 +1640,7 @@ function beginDrag(target,x,y,touchId=null){
   const items=[...list.children];
   const from=items.indexOf(item);
   if(from<0||items.length<2)return;
-  drag={item,items,list,from,to:null,y,startX:x,startY:y,touchId,
+  drag={item,items,list,from,to:null,x,y,startX:x,startY:y,touchId,
     timer:setTimeout(liftDrag,320),ghost:null,frame:0,mark:null};
 }
 function liftDrag(){
@@ -1674,7 +1687,9 @@ function updateDragFrame(){
   drag.ghost.style.top=(drag.y-drag.offset)+'px';
   const pointerY=drag.y+window.scrollY;
   const next=drag.centers.findIndex(center=>pointerY<center);
-  const to=next<0?drag.others.length:next;
+  const hovered=document.elementFromPoint(drag.x,drag.y)?.closest('[data-movement-editor]');
+  const outside=hovered&&hovered.dataset.movementEditor!==drag.list.dataset.movementId;
+  const to=outside?drag.from:next<0?drag.others.length:next;
   if(to!==drag.to){
     drag.to=to;
     drag.items.forEach((item,index)=>{
@@ -1682,7 +1697,7 @@ function updateDragFrame(){
       item.style.setProperty('--drag-shift',shift+'px');
     });
     drag.mark?.classList.remove('dragBefore','dragAfter');
-    drag.mark=next<0?drag.others[drag.others.length-1]:drag.others[next];
+    drag.mark=outside?null:next<0?drag.others[drag.others.length-1]:drag.others[next];
     drag.mark?.classList.add(next<0?'dragAfter':'dragBefore');
   }
   drag.frame=requestAnimationFrame(updateDragFrame);
@@ -1690,6 +1705,7 @@ function updateDragFrame(){
 function moveDrag(x,y){
   if(!drag)return;
   if(!drag.ghost&&Math.hypot(x-drag.startX,y-drag.startY)>9){cancelDrag();return}
+  drag.x=x;
   drag.y=y;
   if(drag.ghost){
     cancelAnimationFrame(drag.frame);
@@ -1713,7 +1729,7 @@ function dropDrag(event){
   const {from,to,list}=drag;
   ignoreDragClickUntil=Date.now()+450;
   cancelDrag();
-  reorderWorkout(list.dataset.sortKind,from,to);
+  reorderWorkout(list.dataset.sortKind,from,to,list.dataset.movementId);
 }
 app.addEventListener('touchstart',event=>{
   if(event.touches.length!==1){cancelDrag();return}
@@ -1755,8 +1771,9 @@ app.addEventListener('keydown',event=>{
   if(to<0||to>=list.children.length)return;
   event.preventDefault();
   const kind=list.dataset.sortKind;
-  reorderWorkout(kind,from,to);
-  app.querySelector(`[data-sort-kind="${kind}"]`)?.children[to]?.focus({preventScroll:true});
+  const movementId=list.dataset.movementId;
+  reorderWorkout(kind,from,to,movementId);
+  [...app.querySelectorAll('[data-sort-kind]')].find(item=>item.dataset.sortKind===kind&&item.dataset.movementId===movementId)?.children[to]?.focus({preventScroll:true});
 });
 window.addEventListener('blur',cancelDrag);
 window.addEventListener('focus',refreshDeletionControls);
