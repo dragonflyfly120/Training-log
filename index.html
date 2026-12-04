@@ -681,7 +681,7 @@ function setLine(row){
   const quality=entries.map((entry,i)=>(entries.length>1?`階段 ${i+1} `:'')+movementQuality(entry,true));
   return [loads,counts,...quality].join('｜');
 }
-function editor(d){return `${d.entries[0]?.cardio?'':segment(TYPES.filter(type=>tab!=='addExerciseSet'||(d.type==='超級組'?type==='超級組':type!=='超級組')).map(x=>[x,x]),d.type,'typeChange')}${d.entries.map((e,i)=>entryHTML(e,i,d)).join('')}${['超級組','遞減組'].includes(d.type)?`<button class="secondary" onclick="addEntry()">＋ ${d.type==='超級組'?'新增動作':'新增降重階段'}</button>`:''}${err?`<p class="error">${esc(err)}</p>`:''}`}
+function editor(d){return `${d.entries[0]?.cardio?'':segment(TYPES.filter(type=>tab!=='addExerciseSet'||!exerciseEditContext.exerciseId.startsWith('super:')||type==='超級組').map(x=>[x,x]),d.type,'typeChange')}${d.entries.map((e,i)=>entryHTML(e,i,d)).join('')}${['超級組','遞減組'].includes(d.type)?`<button class="secondary" onclick="addEntry()">＋ ${d.type==='超級組'?'新增動作':'新增降重階段'}</button>`:''}${err?`<p class="error">${esc(err)}</p>`:''}`}
 function homeCounts(){
   const date=today();
   const [year,month,day]=date.split('-').map(Number);
@@ -707,7 +707,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.31，重新載入 App">V0.9.31 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.32，重新載入 App">V0.9.32 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -730,12 +730,13 @@ function orderedGroups(session){
   const order=new Map(session.exerciseOrder.map((id,i)=>[id,i]));
   return groups.sort((a,b)=>(order.get(a.id)??order.size)-(order.get(b.id)??order.size));
 }
+function superBlockId(entries){return 'super:'+JSON.stringify(entries.map(entry=>entry.exercise))}
 function workoutBlocks(session){
   const blocks=group(session,true);
   const superBlocks=new Map();
   session.sets.forEach((set,i)=>{
     if(set.type!=='超級組')return;
-    const id='super:'+JSON.stringify(set.entries.map(entry=>entry.exercise));
+    const id=superBlockId(set.entries);
     if(!superBlocks.has(id))superBlocks.set(id,{id,name:'超級組',part:'超級組',super:true,members:set.entries,sets:new Set()});
     superBlocks.get(id).sets.add(i);
   });
@@ -751,20 +752,30 @@ function openExerciseEdit(exerciseId,sessionId){
   exerciseEditContext={sessionId:session.id,exerciseId,part:exercise.part,name:exercise.name,from:tab,
     scroll:window.scrollY,expanded:[...document.querySelectorAll('.exercise-summary[open]')].map(panel=>panel.dataset.exercise),
     template:clone(exercise.super?exercise.members[0]:exercise.rows[exercise.rows.length-1].e),
-    anchorId:session.sets[[...exercise.sets][0]].id,baseline:clone(workoutState(session)),journal:clone((db.deletionHistory||[]).filter(item=>item.sessionId===session.id)),addDraft:null};
+    anchorId:session.sets[[...exercise.sets][0]].id,...workoutEditCheckpoint(session),addDraft:null};
   show('exerciseEdit');
 }
+function workoutEditCheckpoint(session){
+  return {baseline:clone(workoutState(session)),journal:clone((db.deletionHistory||[]).filter(item=>item.sessionId===session.id))};
+}
+function discardWorkoutEdits(session,checkpoint,message,draftChanged=false){
+  if(!session)return true;
+  const journal=db.deletionHistory||[];
+  const current=journal.filter(item=>item.sessionId===session.id);
+  const changed=!sameRecord(workoutState(session),checkpoint.baseline)||!sameRecord(current,checkpoint.journal);
+  if((changed||draftChanged)&&!confirm(message))return false;
+  if(!changed)return true;
+  const before=workoutState(session);
+  applyWorkoutState(session,checkpoint.baseline);
+  db.deletionHistory=[...journal.filter(item=>item.sessionId!==session.id),...checkpoint.journal];
+  if(persist())return true;
+  applyWorkoutState(session,before);
+  db.deletionHistory=journal;
+  alert(err);
+  return false;
+}
 function cancelExerciseEdit(){
-  const context=exerciseEditContext,session=exerciseEditSession();
-  const currentJournal=(db.deletionHistory||[]).filter(item=>item.sessionId===context.sessionId);
-  if(session&&(!sameRecord(workoutState(session),context.baseline)||!sameRecord(currentJournal,context.journal))){
-    if(!confirm('放棄這次進入動作編輯後的變更？'))return;
-    const before=workoutState(session),journal=db.deletionHistory;
-    applyWorkoutState(session,context.baseline);
-    db.deletionHistory=[...(journal||[]).filter(item=>item.sessionId!==session.id),...context.journal];
-    if(!persist()){applyWorkoutState(session,before);db.deletionHistory=journal;alert(err);return}
-  }
-  closeExerciseEdit();
+  if(discardWorkoutEdits(exerciseEditSession(),exerciseEditContext,'放棄這次進入動作編輯後的變更？'))closeExerciseEdit();
 }
 function closeExerciseEdit(){
   const context=exerciseEditContext;
@@ -833,7 +844,14 @@ function saveExerciseSet(d){
   const block=blocks.find(g=>g.id===exerciseId);
   const index=block?[...block.sets].at(-1):-1;
   const sets=[...session.sets];
-  sets.splice(index<0?sets.length:index+1,0,{id:uid(),type:d.type,entries:clone(d.entries)});
+  let insertAt=index;
+  if(d.type==='超級組'){
+    const id=superBlockId(d.entries);
+    const matching=blocks.find(item=>item.id===id);
+    if(matching)insertAt=[...matching.sets].at(-1);
+    else order.splice(order.indexOf(exerciseId)+1,0,id);
+  }
+  sets.splice(insertAt<0?sets.length:insertAt+1,0,{id:uid(),type:d.type,entries:clone(d.entries)});
   if(!recordWorkoutChange(session,sets,order))return;
   exerciseEditContext.addDraft=null;
   show('exerciseEdit');
@@ -967,7 +985,7 @@ function openEntryForm(){
   entryFormOpen=true;
   details.scrollIntoView({block:'start'});
 }
-function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();return `<header><div><h1>${historyWork?'編輯歷史訓練':'本次訓練'}</h1><p class="muted">${esc(a.date)} · ${esc(a.gym)}</p></div>${historyWork?'<button class="small" onclick="finish()">完成編輯</button>':''}</header><details id="entryForm" class="panel entryDisclosure" ${entryFormOpen?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary><span>新增組別</span><span aria-hidden="true">⌄</span></summary><div class="field">${workoutExerciseFields(s)}</div>
+function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();return `<header><div><h1>${historyWork?'編輯歷史訓練':'本次訓練'}</h1><p class="muted">${esc(a.date)} · ${esc(a.gym)}</p></div></header>${historyWork?'<div class="grid"><button class="primary" onclick="finish()">完成編輯</button><button class="secondary" onclick="cancelHistoryWork()">取消</button></div>':''}<details id="entryForm" class="panel entryDisclosure" ${entryFormOpen?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary><span>新增組別</span><span aria-hidden="true">⌄</span></summary><div class="field">${workoutExerciseFields(s)}</div>
 ${s.exercise?`${editor(d)}<div class="field"><button class="primary" onclick="saveSet()">${d.entries[0]?.cardio?'儲存有氧':'儲存這一組'}</button></div>`:`<p class="muted">${s.pendingFamily?'請先選擇器材／變體。':'此部位尚無器材。'}</p>`}</details>${recordBlocks(a)}${historyWork?'':a.sets.length?'<button class="primary" onclick="finish()">結束訓練 · 查看統整</button>':'<button class="secondary" onclick="discardEmpty()">取消訓練</button>'}${historyWork?'<div class="workoutActions"><button class="secondary danger" onclick="deleteWorkout(false)">刪除整次訓練</button></div>':a.sets.length?'<div class="workoutActions"><button class="secondary danger" onclick="deleteWorkout(true)">刪除本次訓練</button></div>':''}`}
 function group(s,excludeSuper=false){
   const groups=new Map();
@@ -1072,9 +1090,16 @@ function reopen(){
   selection.gym=session.gym;
   delete selection.pendingFamily;
   selection.exercise=selection.remember[session.gym+'|'+selection.part]||'';
-  historyWork={id:session.id,parent:summaryParent,selection,draft:null};
+  historyWork={id:session.id,parent:summaryParent,selection,draft:null,...workoutEditCheckpoint(session)};
   ensureSelection();
   show('work');
+}
+function cancelHistoryWork(){
+  const context=historyWork;
+  const draftChanged=context.draft?.entries.some(entry=>entry.cardio?!!entry.minutes:entry.full!==''||!!entry.note);
+  if(!discardWorkoutEdits(workSession(),context,'放棄這次歷史訓練的編輯？',draftChanged))return;
+  historyWork=null;
+  displaySummary(context.id,context.parent);
 }
 function closeHistoryWork(){
   const {id,parent}=historyWork;
