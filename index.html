@@ -371,15 +371,6 @@ function chooseSuperFamily(i,key){
   persist();
   render();
 }
-function equipmentOptions(entries,selected){
-  const groups=new Map();
-  for(const e of entries){
-    const label=e.family?e.part+' · '+e.family:e.part;
-    if(!groups.has(label))groups.set(label,[]);
-    groups.get(label).push([e.id,exerciseVariant(e)]);
-  }
-  return [...groups].map(([label,items])=>`<optgroup label="${esc(label)}">${options(items,selected)}</optgroup>`).join('');
-}
 function segment(values,current,fn){return `<div class="seg">${values.map(([v,n])=>`<button class="${v===current?'active':''}" data-value="${esc(v)}" onclick="${fn}(this.dataset.value)">${esc(n)}</button>`).join('')}</div>`}
 function field(label,content){return `<div><label>${label}</label>${content}</div>`}
 function weightConversion(e){
@@ -672,7 +663,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.24，重新載入 App">V0.9.24 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.25，重新載入 App">V0.9.25 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -805,15 +796,43 @@ function replaceRecordedExercise(event){
   context.template=rename(context.template);
   render();
 }
+function replacementTargets(session){
+  const {exerciseId,template}=exerciseEditContext;
+  return available(session.gym).filter(e=>e.id!==exerciseId&&(e.part==='有氧')===!!template.cardio);
+}
+function replacementFields(targets,part,groupKey='',variant=''){
+  const groups=trainingExerciseGroups(targets.filter(e=>e.part===part));
+  const group=groups.find(item=>item.key===groupKey);
+  return exerciseSelects(groups,groupKey,variant,
+    "updateReplacement(this.form,'family',this.value)",
+    "updateReplacement(this.form,'variant',this.value)",
+    '請選擇動作','請選擇變體')+
+    `<input type="hidden" name="replacement" value="${esc(group?.direct||variant)}">`;
+}
+function updateReplacement(form,field,value){
+  const targets=replacementTargets(exerciseEditSession());
+  const part=form.elements.namedItem('replacementPart').value;
+  const fields=form.querySelector('.replacementFields');
+  if(field==='variant'){
+    const selected=targets.find(e=>e.part===part&&e.id===value);
+    form.elements.namedItem('replacement').value=selected?.id||'';
+  }else{
+    fields.innerHTML=replacementFields(targets,part,field==='family'?value:'');
+    const next=fields.querySelector(field==='part'?'[aria-label="動作類別"]':'[aria-label="器材／變體"]');
+    next?.focus();
+  }
+  form.querySelector('[type="submit"]').disabled=!form.elements.namedItem('replacement').value;
+}
 function replaceExerciseForm(session,group){
   if(!group)return '';
-  const context=exerciseEditContext;
-  const targets=available(session.gym).filter(e=>e.id!==context.exerciseId&&(e.part==='有氧')===!!context.template.cardio);
+  const targets=replacementTargets(session);
   if(!targets.length)return '';
+  const parts=[...new Set(targets.map(e=>e.part))];
+  const part=parts.includes(group.part)?group.part:parts[0];
   return `<details class="panel"><summary>更換動作</summary><form class="stack field" onsubmit="replaceRecordedExercise(event)">
-    <label for="exerciseReplacement">將這個動作的所有組別改成</label>
-    <select name="replacement" id="exerciseReplacement" required><option value="">選擇器材／動作</option>${equipmentOptions(targets,'')}</select>
-    <button type="submit" class="primary">儲存更換</button>
+    <div><label for="replacementPart">部位</label><select name="replacementPart" id="replacementPart" onchange="updateReplacement(this.form,'part',this.value)">${options(parts,part)}</select></div>
+    <div class="replacementFields">${replacementFields(targets,part)}</div>
+    <button type="submit" class="primary" disabled>儲存更換</button>
   </form></details>`;
 }
 function exerciseEditPage(){
