@@ -99,7 +99,7 @@ body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .entryDisclosure[open]>summary span:last-child{transform:rotate(180deg)}
 .mixedMovement+.mixedMovement{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 .mixedMovement .exerciseCardHeading{margin-bottom:5px}
-.sessionInfo{flex:0 1 auto;min-width:0;max-width:48%}.sessionMovements{flex:1;min-width:0;align-self:center;font-size:13px;line-height:1.45;overflow-wrap:anywhere;border-inline-start:1px solid var(--line);padding-inline-start:12px}.sessionMovements span{display:block}
+.sessionInfo{flex:0 1 auto;min-width:0;max-width:48%}.sessionMovements{flex:1;min-width:0;align-self:center;font-size:13px;line-height:1.45;overflow-wrap:anywhere;border-inline-start:1px solid var(--line);padding-inline-start:12px}.sessionMovements span{display:block;color:var(--part-text,var(--txt))}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
 const SEED={胸:['臥推 啞鈴 平板','臥推 啞鈴 上斜','胸推 器械 平板','胸推 器械 上斜','臥推 器械','臥推 史密斯 平板','臥推 史密斯 上斜','蝴蝶機夾胸'],背:['引體向上','滑輪下拉 寬握','滑輪下拉 窄握','水平划船 cable','器械划船 反手','器械下拉 反手','Tbar'],肩:['肩推 啞鈴','肩推 史密斯','肩推 器械','側飛鳥 啞鈴','側飛鳥 cable','側飛鳥 器械','蝴蝶機後飛鳥','面拉 cable'],手臂:['二頭 啞鈴','二頭 牧師椅','二頭 器械','三頭 直下 cable','三頭 過頭 cable'],腹:['跪姿捲腹 cable','懸吊捲腹','捲側腹','捲下腹','直捲腹 器械','側捲腹 器械']};
@@ -710,7 +710,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近三次訓練</h2>${recent.map(session=>`<div class="panel recentWorkout" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><h3>${partsFor(session).map(partLabel).join(' ')||'訓練'}</h3><p class="muted">${esc(session.date)} · ${esc(session.gym)} · ${session.sets.length} 組</p><button class="secondary" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'home')">查看統整</button></div>`).join('')}</section>`;
 }
-function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.38，重新載入 App">V0.9.38 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
+function home(){return `<header><div><h1>Dragonfy Training</h1></div><button class="small secondary" onclick="reloadApp()" aria-label="V0.9.39，重新載入 App">V0.9.39 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${db.active?`<div class="panel"><div class="eyebrow">未完成訓練</div><h2>${esc(db.active.gym)} · ${esc(db.active.date)}</h2><p class="muted">${db.active.sets.length} 組已儲存</p><button class="primary" onclick="show('work')">繼續訓練 →</button></div>`:`<button class="primary homeAction" onclick="beginSetup()">＋ 新增訓練 <span>→</span></button>`}<button class="homeAction" onclick="show('records')">歷史紀錄 <span>→</span></button><button class="homeAction" onclick="show('settings')">設定 <span>→</span></button>${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1270,12 +1270,16 @@ function gymLabel(gym){
 }
 function sessionCards(ss){
   return ss.map(session=>{
-    const movements=[...new Set(workoutBlocks(session).flatMap(block=>block.members.map(entry=>entry.name)))];
+    const parts=partsFor(session),seen=new Set();
+    const movements=workoutBlocks(session).flatMap(block=>block.members)
+      .filter(entry=>!seen.has(entry.name)&&seen.add(entry.name))
+      .map((entry,i)=>({entry,i,rank:parts.includes(entry.part)?parts.indexOf(entry.part):parts.length}))
+      .sort((a,b)=>a.rank-b.rank||a.i-b.i).map(item=>item.entry);
     return `<button class="sessionCard panel" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')} data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'history')">
       <span class="sessionInfo"><small>${esc(session.date)} ${gymLabel(session.gym)}</small>
       <b>${partsFor(session).map(partLabel).join(' ')||'訓練'}</b>
       <small>${group(session).length} 個動作 · ${session.sets.length} 組</small></span>
-      ${movements.length?`<span class="sessionMovements">${movements.map(name=>`<span>${esc(name)}</span>`).join('')}</span>`:'<span class="grow"></span>'}<span aria-hidden="true">›</span>
+      ${movements.length?`<span class="sessionMovements">${movements.map(entry=>`<span data-part="${esc(entry.part)}"${colorStyle('parts',entry.part,'part')}>${esc(entry.name)}</span>`).join('')}</span>`:'<span class="grow"></span>'}<span aria-hidden="true">›</span>
     </button>`;
   }).join('')||'<div class="empty">沒有符合條件的訓練。</div>';
 }
