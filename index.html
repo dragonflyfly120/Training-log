@@ -51,7 +51,7 @@ button.primary,.seg button.active{color:var(--accent-ink,#15200b)}
 body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .colorPreference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;margin:0;font-size:15px;color:var(--txt)}
 .colorPreference input{width:56px;min-height:44px;padding:4px}
-.weightChart{display:block;width:100%;height:232px}
+
 .weightList time{font-variant-numeric:tabular-nums}
 .calDay.hasWorkout{background:var(--gym-cell-bg);border-color:var(--gym-cell-border)}
 .calDay.hasWorkout.today b{color:var(--txt)}
@@ -218,14 +218,22 @@ header>button.small{flex:none;white-space:nowrap}
 .lastTime i{font-style:normal;color:var(--faint)}
 .prBadge{display:inline-grid;place-items:center;min-width:34px;height:22px;padding:0 7px;border-radius:999px;background:linear-gradient(135deg,#ffd76a,#ffb340);color:#2a1a00;font-size:11px;font-weight:800;letter-spacing:.06em;margin-inline-end:6px;box-shadow:0 2px 10px -2px rgba(255,190,70,.5)}
 .progressChart{margin-top:16px;padding-top:12px;border-top:.5px solid var(--line);position:relative}
-.progressChart svg{display:block;width:100%;height:96px;margin-top:6px;overflow:visible}
-.progressPlot{position:relative;height:96px;margin-top:8px}.progressPlot svg{margin:0}
-.progressDots{position:absolute;inset:0;pointer-events:none}
-.progressDots span{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--panel);border:1.5px solid var(--accent)}
-.progressDots span.best{background:#ffc24d;border-color:#ffc24d}
-.progressDots span.current{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
-.progressDates{margin-top:6px}
-.progressDates small{font-size:11px;color:var(--faint)}
+.scBody{display:flex;margin-top:10px}
+.scAxis{position:relative;flex:0 0 34px;height:150px}
+.scAxis small{position:absolute;right:6px;transform:translateY(-50%);font-size:10px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.scScroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.scScroll::-webkit-scrollbar{display:none}
+.scInner{position:relative;height:176px;min-width:100%}
+.scGrid{position:absolute;left:0;right:0;height:0;border-top:.5px dashed color-mix(in srgb,var(--line) 80%,transparent)}
+.scPlot{position:absolute;left:18px;right:18px;top:0;height:150px}
+.scPlot svg{position:absolute;inset:0;width:100%;height:150px;overflow:visible}
+.scrollChart .scDot{position:absolute;width:28px;height:28px;min-width:0;min-height:0;margin:-14px 0 0 -14px;padding:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;transform:none!important}
+.scDot::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--panel);border:1.5px solid var(--accent);box-sizing:border-box}
+.scDot.best::after{background:#ffc24d;border-color:#ffc24d}
+.scDot.current::after{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.scDot.picked::after{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--txt);border-color:var(--txt);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 35%,transparent)}
+.scX{position:absolute;top:158px;transform:translateX(-50%);font-size:10px;line-height:1;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scTip{position:absolute;z-index:2;padding:5px 9px;border-radius:9px;background:var(--txt);color:var(--bg);font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .menuList{padding:4px 0;overflow:hidden}
 .menuList>button{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:10px 16px;background:transparent!important;border-radius:0;text-align:left;font-weight:400}
 .menuList>button+button .menuText{box-shadow:0 -.5px 0 var(--line)}
@@ -1541,7 +1549,7 @@ function progressCard(){
     const change=first?Math.round((last-first)/first*100):0;
     const recent=[...history].reverse().slice(0,6);
     body=`<div class="progressStats"><div><small>最佳 1RM</small><b class="num">${Math.round(best*10)/10}<span class="unit">kg</span></b></div><div><small>最重</small><b class="num">${Math.round(heaviest*10)/10}<span class="unit">kg</span></b></div><div><small>變化</small><b class="num ${change>0?'up':change<0?'down':''}">${change>0?'+':''}${change}<span class="unit">%</span></b></div></div>
-      ${chartFromPoints(points,'tool-'+ex.id,16,'估算 1RM 趨勢')||'<p class="muted">再多記錄幾次就能看到趨勢。</p>'}
+      ${chartFromPoints(points,'tool-'+ex.id,2,'估算 1RM 趨勢')||'<p class="muted">再多記錄幾次就能看到趨勢。</p>'}
       <div class="progressList">${recent.map(item=>{const top=item.entries.filter(e=>reps(e)>0).sort((a,b)=>estimate1RM(entryKg(b),reps(b))-estimate1RM(entryKg(a),reps(a)))[0];return top?`<button class="progressRow" data-id="${esc(item.session.id)}" onclick="openSummary(this.dataset.id,'tools')"><span>${esc(dispDate(item.session.date))}</span><span>${esc(fmt(num(top.load)))} ${esc(top.unit)}${top.mode==='side'?'/側':''} × ${fmt(reps(top))}</span><b class="num">${Math.round(bestE1RM(item.entries)*10)/10}</b></button>`:''}).join('')}</div>`;
   }
   return toolShell('progress','動作進步','依每次最好的一組估算 1RM',`
@@ -1984,26 +1992,49 @@ function progressChart(id,session){
   const history=exerciseHistory(id).filter(item=>item.session.date<=session.date);
   return chartFromPoints(history.map(item=>({date:item.session.date,kg:bestKg(item.entries),current:item.session.id===session.id})),id);
 }
-function chartFromPoints(all,id,limit=12,label='最大重量趨勢'){
-  const points=all.filter(point=>point.kg!=null).slice(-limit);
-  if(points.length<2)return '';
-  const W=300,H=96,left=6,right=6,top=14,bottom=8;
-  const values=points.map(point=>point.kg),max=Math.max(...values);
-  let min=Math.min(...values),span=max-min;
-  if(!span){min-=1;span=2}
-  const x=i=>left+i*(W-left-right)/(points.length-1);
-  const y=v=>top+(1-(v-min)/span)*(H-top-bottom);
-  const line=points.map((point,i)=>`${x(i).toFixed(1)},${y(point.kg).toFixed(1)}`).join(' ');
-  const best=values.lastIndexOf(max);
-  const round=v=>Math.round(v*10)/10;
-  return `<div class="progressChart"><div class="row between"><small>${esc(label)}（kg）</small><small>最高 ${round(max)} kg</small></div>
-    <div class="progressPlot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
-      <defs><linearGradient id="pg-${esc(id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
-      <polygon points="${x(0).toFixed(1)},${H} ${line} ${x(points.length-1).toFixed(1)},${H}" fill="url(#pg-${esc(id)})"/>
-      <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    </svg>
-    <div class="progressDots">${points.map((point,i)=>`<span class="${point.current?'current':''}${i===best?' best':''}" style="left:${(x(i)/W*100).toFixed(2)}%;top:${(y(point.kg)/H*100).toFixed(2)}%" title="${esc(point.date)} ${round(point.kg)} kg"></span>`).join('')}</div></div>
-    <div class="row between progressDates"><small>${esc(dispDate(points[0].date))}</small><small>${esc(dispDate(points[points.length-1].date))}</small></div></div>`;
+const CHART_VISIBLE=7;
+function niceTicks(lo,hi,count=4){
+  if(lo===hi){lo-=1;hi+=1}
+  const raw=(hi-lo)/count,mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw);
+  const start=Math.floor(lo/step)*step,end=Math.ceil(hi/step)*step,ticks=[];
+  for(let v=start;v<=end+step/1e6;v+=step)ticks.push(Number(v.toFixed(6)));
+  return ticks;
+}
+function chartFromPoints(all,id,minPoints=2,label='最大重量趨勢',unit='kg'){
+  const points=all.filter(point=>point.kg!=null);
+  if(points.length<minPoints||!points.length)return '';
+  const round=v=>Math.round(v*10)/10,values=points.map(point=>point.kg),max=Math.max(...values);
+  const ticks=niceTicks(Math.min(...values),max),lo=ticks[0],hi=ticks[ticks.length-1];
+  const H=150,top=10,bottom=H-6,n=points.length;
+  const x=i=>n===1?50:i/(n-1)*100,y=v=>top+(1-(v-lo)/(hi-lo))*(bottom-top);
+  const line=points.map((point,i)=>`${(x(i)*10).toFixed(1)},${y(point.kg).toFixed(1)}`).join(' ');
+  const best=values.lastIndexOf(max),width=Math.max(100,(n-1)/(CHART_VISIBLE-1)*100);
+  const thisYear=today().slice(0,4),md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}`;
+  return `<div class="progressChart scrollChart"><div class="row between"><small>${esc(label)}（${esc(unit)}）</small><small>最高 ${round(max)} ${esc(unit)}</small></div>
+    <div class="scBody"><div class="scAxis">${ticks.map(v=>`<small style="top:${y(v).toFixed(1)}px">${fmt(v)}</small>`).join('')}</div>
+    <div class="scScroll"><div class="scInner" style="width:${width.toFixed(2)}%">
+      ${ticks.map(v=>`<i class="scGrid" style="top:${y(v).toFixed(1)}px"></i>`).join('')}
+      <div class="scPlot">
+        ${n>1?`<svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="pg-${esc(id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+          <polygon points="0,${H} ${line} 1000,${H}" fill="url(#pg-${esc(id)})"/>
+          <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`:''}
+        ${points.map((point,i)=>`<button type="button" class="scDot${point.current?' current':''}${i===best?' best':''}" style="left:${x(i).toFixed(3)}%;top:${y(point.kg).toFixed(1)}px" data-tip="${esc(`${point.date.slice(0,4)===thisYear?'':point.date.slice(0,4)+'/'}${md(point.date)} · ${round(point.kg)} ${unit}`)}" aria-label="${esc(point.date)} ${round(point.kg)} ${esc(unit)}" onclick="chartTip(this)"></button>`).join('')}
+        ${points.map((point,i)=>`<small class="scX" style="left:${x(i).toFixed(3)}%">${esc(md(point.date))}</small>`).join('')}
+        <span class="scTip" hidden></span>
+      </div></div></div></div></div>`;
+}
+function chartTip(dot){
+  const plot=dot.parentElement,tip=plot.querySelector('.scTip'),was=dot.classList.contains('picked');
+  plot.querySelectorAll('.scDot.picked').forEach(el=>el.classList.remove('picked'));
+  if(was){tip.hidden=true;return}
+  dot.classList.add('picked');tip.textContent=dot.dataset.tip;tip.hidden=false;
+  const p=plot.getBoundingClientRect(),d=dot.getBoundingClientRect(),cx=d.left+d.width/2-p.left,cy=d.top+d.height/2-p.top,w=tip.offsetWidth,max=plot.clientWidth;
+  tip.style.left=Math.min(Math.max(cx-w/2,-12),max-w+12)+'px';
+  tip.style.top=(cy<44?cy+14:cy-tip.offsetHeight-14)+'px';
+}
+function initCharts(){
+  document.querySelectorAll('.scScroll:not([data-init])').forEach(el=>{if(!el.clientWidth)return;el.scrollLeft=el.scrollWidth;el.dataset.init='1'});
 }
 function exerciseSets(g){
   const sets=new Map();
@@ -2108,7 +2139,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.4，重新載入 App">V1.0.4 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.5，重新載入 App">V1.0.5 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2895,7 +2926,7 @@ function historyChart(sessions){
     const entries=session.sets.flatMap(set=>set.entries.filter(e=>!e.cardio&&matchesHistoryExercise(e)));
     return {date:session.date,kg:bestKg(entries),current:false};
   });
-  const chart=chartFromPoints(points,'history',24);
+  const chart=chartFromPoints(points,'history');
   return chart?`<div class="panel historyChart">${chart}</div>`:'';
 }
 function clearHistoryFilters(){
@@ -2929,7 +2960,7 @@ function historyResults(sessions){
 }
 let calSlide=0;
 function moveMonth(n){let [y,m]=month.split('-').map(Number),d=new Date(y,m-1+n,1);month=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;day='';calSlide=n;render();calSlide=0}
-function selectDay(v){day=v;render();document.getElementById('daySessions')?.scrollIntoView({block:'nearest'})}
+function selectDay(v){day=day===v?'':v;render();document.getElementById('daySessions')?.scrollIntoView({block:'nearest'})}
 function gymColor(gym){
   if(gym==='健工'||gym==='健身工廠')return 'factory';
   if(gym.toLowerCase().replace(/\s/g,'')==='morefit')return 'morefit';
@@ -2992,16 +3023,16 @@ function calendar(ss){
   let [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),count=new Date(y,m,0).getDate(),cells=Array.from({length:first},()=>'<div></div>');
   for(let n=1;n<=count;n++)cells.push(calCell(`${month}-${String(n).padStart(2,'0')}`,ss));
   const inMonth=ss.filter(s=>s.date.startsWith(month));
-  return `<div class="panel calPanel"><div class="row between"><button class="small" onclick="moveMonth(-1)" aria-label="上個月">‹</button><h2>${y} 年 ${m} 月</h2><button class="small" onclick="moveMonth(1)" aria-label="下個月">›</button></div><div class="calendar">${WEEKDAY_HEAD}${cells.join('')}</div><div class="row between field calFoot">${gymCounts(inMonth)}<button class="small secondary" onclick="month=today().slice(0,7);day=today();render()">回到今天</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本月訓練'}</h2>${historyResults(ss.filter(s=>day?s.date===day:s.date.startsWith(month)))}</div>`;
+  return `<div class="panel calPanel"><div class="row between"><button class="small" onclick="moveMonth(-1)" aria-label="上個月">‹</button><h2>${y} 年 ${m} 月</h2><button class="small" onclick="moveMonth(1)" aria-label="下個月">›</button></div><div class="calendar">${WEEKDAY_HEAD}${cells.join('')}</div><div class="row between field calFoot">${gymCounts(inMonth)}<button class="small secondary" onclick="month=today().slice(0,7);day='';render()">回到今天</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本月訓練'}</h2>${historyResults(ss.filter(s=>day?s.date===day:s.date.startsWith(month)))}</div>`;
 }
 function weekCalendar(ss){
   const [y,m,d]=week.split('-').map(Number),keys=Array.from({length:7},(_,i)=>isoOf(new Date(y,m-1,d+i)));
   const end=keys[6].split('-').map(Number),inWeek=ss.filter(s=>s.date>=keys[0]&&s.date<=keys[6]);
   const title=`${y===end[0]?'':y+'/'}${m}/${d} – ${end[1]}/${end[2]}`;
-  return `<div class="panel calPanel weekPanel"><div class="row between"><button class="small" onclick="moveWeek(-1)" aria-label="上一週">‹</button><div class="weekTitle"><small>${end[0]} 年</small><h2>${title}</h2></div><button class="small" onclick="moveWeek(1)" aria-label="下一週">›</button></div><div class="calendar weekCal">${WEEKDAY_HEAD}${keys.map(k=>calCell(k,ss)).join('')}</div><div class="row between field calFoot">${gymCounts(inWeek)}<button class="small secondary" onclick="week=weekStart(today());day=today();render()">回到本週</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本週訓練'}</h2>${historyResults(day?ss.filter(s=>s.date===day):inWeek)}</div>`;
+  return `<div class="panel calPanel weekPanel"><div class="row between"><button class="small" onclick="moveWeek(-1)" aria-label="上一週">‹</button><div class="weekTitle"><small>${end[0]} 年</small><h2>${title}</h2></div><button class="small" onclick="moveWeek(1)" aria-label="下一週">›</button></div><div class="calendar weekCal">${WEEKDAY_HEAD}${keys.map(k=>calCell(k,ss)).join('')}</div><div class="row between field calFoot">${gymCounts(inWeek)}<button class="small secondary" onclick="week=weekStart(today());day='';render()">回到本週</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本週訓練'}</h2>${historyResults(day?ss.filter(s=>s.date===day):inWeek)}</div>`;
 }
 function history(){let ss=filteredHistory();return `${settingsBar({back:"show('records')",tools:`<button type="button" id="recoverWorkout" class="iconButton" hidden aria-label="查看最近刪除的訓練" title="最近刪除的訓練" onclick="openDeletedWorkout()">${ICON.trash}</button>`})}<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div></header><details class="panel searchPanel" id="historyFilters"><summary><svg class="searchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMPTY_ICONS.search}</svg><span>搜尋</span>${historyGym||historyPart||historyEx?'<span class="searchOn">已套用條件</span>':''}</summary><div class="grid field">${field('日期排序',`<select onchange="historySort=this.value;applyHistoryFilters()">${options([['desc','最新優先'],['asc','最舊優先']],historySort)}</select>`)}${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}</div><div class="grid field">${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}${historyExerciseSelect()}</div><button class="secondary clearFilters" ${historyGym||historyPart||historyEx||historySort!=='desc'?'':'disabled'} onclick="clearHistoryFilters()">清除篩選・顯示全部</button></details>${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}${historyChart(ss)}${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`<small>${ss.length} 筆訓練</small>${historyResults(ss)}`}`}
-function historyMode(v){if(v==='week')week=weekStart(day||(month===today().slice(0,7)?today():month+'-01'));if(v==='calendar'&&historyView==='week')month=(day||week).slice(0,7);historyView=v;render()}
+function historyMode(v){if(v==='week')week=weekStart(day||(month===today().slice(0,7)?today():month+'-01'));if(v==='calendar'&&historyView==='week')month=(day||week).slice(0,7);historyView=v;day='';render()}
 function openSummary(id,from='history'){
   displaySummary(id,tab===from?captureTab():{view:from});
 }
@@ -3444,58 +3475,15 @@ function bodyWeight(){
       <div><label for="bodyWeightKg">體重（kg）</label><input type="number" id="bodyWeightKg" name="kg" inputmode="decimal" min="0.01" step="any" value="${current?.kg??''}" required></div>
     </div></form>
     ${segment([['calendar','月曆'],['chart','圖表']],bodyWeightView,'showBodyWeightView')}
-    ${bodyWeightView==='calendar'?bodyWeightCalendar(records):`<section class="panel"><h2>體重趨勢</h2>${records.length?`<canvas id="weightChart" class="weightChart" role="img" aria-label="${records.length} 筆每日體重折線圖，詳細數值列於下方"></canvas>`:'<p class="muted">加入第一筆體重後，這裡會顯示趨勢。</p>'}</section>`}
+    ${bodyWeightView==='calendar'?bodyWeightCalendar(records):`<section class="panel"><h2>體重趨勢</h2>${records.length?chartFromPoints(records.map(item=>({date:item.date,kg:item.kg})),'weight',1,'每日體重'):'<p class="muted">加入第一筆體重後，這裡會顯示趨勢。</p>'}</section>`}
     ${records.length&&bodyWeightView==='chart'?`<section class="panel weightList"><h2>每日紀錄</h2>${[...records].reverse().map(item=>`<div class="setrow row between"><div class="grow"><time datetime="${item.date}">${item.date}</time><p><b>${item.kg} kg</b></p></div><button class="small" type="button" data-date="${item.date}" onclick="selectWeightDate(this.dataset.date);$('bodyWeightKg').focus()">修改</button><button class="small danger secondary" type="button" data-date="${item.date}" onclick="removeBodyWeight(this.dataset.date)">刪除</button></div>`).join('')}</section>`:''}`;
-}
-function drawWeightChart(){
-  const canvas=$('weightChart');
-  if(!canvas)return;
-  const records=weightEntries(),width=canvas.clientWidth,height=canvas.clientHeight;
-  if(!width||!height||!records.length)return;
-  const ratio=window.devicePixelRatio||1;
-  canvas.width=Math.round(width*ratio);
-  canvas.height=Math.round(height*ratio);
-  const ctx=canvas.getContext('2d');
-  ctx.scale(ratio,ratio);
-  const left=44,right=width-16,top=14,bottom=height-28;
-  const values=records.map(item=>item.kg);
-  const low=Math.min(...values),high=Math.max(...values);
-  const padding=Math.max((high-low)*.12,.5);
-  const min=Math.max(0,low-padding),max=high+padding;
-  const start=Date.parse(records[0].date),end=Date.parse(records[records.length-1].date);
-  const x=date=>start===end?(left+right)/2:left+(Date.parse(date)-start)/(end-start)*(right-left);
-  const y=kg=>bottom-(kg-min)/(max-min)*(bottom-top);
-  ctx.font='11px system-ui';
-  ctx.textAlign='right';
-  ctx.textBaseline='middle';
-  ctx.fillStyle='#a4a9af';
-  ctx.strokeStyle='#34383c';
-  for(let i=0;i<=4;i++){
-    const value=min+(max-min)*i/4,lineY=y(value);
-    ctx.fillText(fmt(value),left-6,lineY);
-    ctx.beginPath();ctx.moveTo(left,lineY);ctx.lineTo(right,lineY);ctx.stroke();
-  }
-  ctx.textBaseline='top';
-  ctx.textAlign=start===end?'center':'left';
-  ctx.fillText(records[0].date.slice(5),x(records[0].date),bottom+9);
-  if(start!==end){
-    ctx.textAlign='right';
-    ctx.fillText(records[records.length-1].date.slice(5),right,bottom+9);
-  }
-  ctx.strokeStyle=preferredColor('app','accent');
-  ctx.fillStyle=ctx.strokeStyle;
-  ctx.lineWidth=2;
-  ctx.beginPath();
-  records.forEach((item,i)=>i?ctx.lineTo(x(item.date),y(item.kg)):ctx.moveTo(x(item.date),y(item.kg)));
-  ctx.stroke();
-  for(const item of records){ctx.beginPath();ctx.arc(x(item.date),y(item.kg),3,0,2*Math.PI);ctx.fill()}
 }
 const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',training:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',records:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',tools:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
 function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();let views={home,setup,work,records,history,settings,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
+nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
@@ -3744,7 +3732,7 @@ app.addEventListener('keydown',event=>{
 });
 window.addEventListener('blur',cancelDrag);
 window.addEventListener('focus',refreshDeletionControls);
-window.addEventListener('resize',drawWeightChart);
+document.addEventListener('toggle',initCharts,true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pickSlogan();refreshDeletionControls()}});
 pickSlogan();
 function reloadApp(){
