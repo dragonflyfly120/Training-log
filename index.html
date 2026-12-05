@@ -634,15 +634,16 @@ body.edgeDragging #app{box-shadow:-12px 0 30px rgba(0,0,0,.5)}
 .nameSep{font-style:normal;color:var(--faint);margin:0 7px;font-size:13px}
 /* mode header */
 header.modeHeader{display:block}
-.modeBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
-.modeSwitch{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;background:rgba(118,118,128,.18);flex:none}
+.modeBar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:calc(-20px - env(safe-area-inset-top)) -18px 10px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--gym,#888) 10%,rgba(11,11,13,.9)),rgba(11,11,13,.78));-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);box-shadow:0 .5px 0 color-mix(in srgb,var(--gym,#888) 22%,transparent)}
+.modeBar.isEdit{background:linear-gradient(180deg,color-mix(in srgb,var(--gym,#888) 24%,rgba(11,11,13,.9)),color-mix(in srgb,var(--gym,#888) 8%,rgba(11,11,13,.8)));box-shadow:0 1px 0 color-mix(in srgb,var(--gym,#888) 55%,transparent),0 8px 24px -12px color-mix(in srgb,var(--gym,#888) 60%,transparent)}
+.modeSwitch{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--gym,#888) 14%,rgba(118,118,128,.16));flex:none}
 .modeSwitch button{position:relative;z-index:1;width:auto!important;min-height:32px;padding:0 16px;border-radius:999px;background:transparent!important;color:var(--muted);font-size:13.5px;font-weight:650;box-shadow:none}
 .modeSwitch button.on{color:var(--txt)}
-.modeSwitch.isEdit button.on{color:#10180a}
-.modeSwitch i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:#3a3a40;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.8,.2,1),background-color .25s}
-.modeSwitch.isEdit i{transform:translateX(100%);background:var(--accent)}
-@keyframes modeToEdit{from{transform:translateX(0);background:#3a3a40}}
-@keyframes modeToPreview{from{transform:translateX(100%);background:var(--accent)}}
+.modeSwitch.isEdit button.on{color:#111214}
+.modeSwitch i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:color-mix(in srgb,var(--gym,#888) 30%,#2e2e34);box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.8,.2,1),background-color .25s}
+.modeSwitch.isEdit i{transform:translateX(100%);background:var(--gym,var(--accent));box-shadow:0 0 14px -2px color-mix(in srgb,var(--gym,#888) 70%,transparent)}
+@keyframes modeToEdit{from{transform:translateX(0);background:color-mix(in srgb,var(--gym,#888) 30%,#2e2e34)}}
+@keyframes modeToPreview{from{transform:translateX(100%);background:var(--gym,#888)}}
 .modeSwitch.animEdit i{animation:modeToEdit .28s cubic-bezier(.2,.8,.2,1)}
 .modeSwitch.animPreview i{animation:modeToPreview .28s cubic-bezier(.2,.8,.2,1)}
 .headTools{display:flex;align-items:center;gap:6px;min-width:0}
@@ -650,7 +651,10 @@ header.modeHeader{display:block}
 .headTools .recordToolbar{margin:0;gap:6px}
 .headTools .iconButton{display:grid;place-items:center;width:38px!important;min-height:38px;padding:0;border-radius:12px;background:rgba(255,255,255,.07)!important;color:var(--txt)}
 .headTools .iconButton svg{width:20px;height:20px}
-.headTools .recordToolbar .iconButton{color:var(--accent)}
+.headTools .recordToolbar .iconButton{color:color-mix(in srgb,var(--gym,#888) 75%,#fff)}
+.headTools .saveBtn{position:relative}
+.headTools .saveBtn.dirty{background:var(--gym,var(--accent))!important;color:#111214;box-shadow:0 0 14px -3px color-mix(in srgb,var(--gym,#888) 80%,transparent)}
+.headTools .saveBtn.dirty::after{content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px #0b0b0d}
 .headTools .recordToolbar .iconButton:disabled{color:var(--muted);opacity:.45}
 .headTools .iconButton.danger{color:var(--danger);background:rgba(255,105,97,.12)!important}
 .headTools button.small{width:auto!important}
@@ -1670,7 +1674,7 @@ function mountDeletionControls(){
   const header=app.querySelector('header');
   if(header&&(['work','exerciseEdit'].includes(tab)||(tab==='summary'&&!currentSummary()))){
     const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>';
-    (header.querySelector('#headTools')?.insertAdjacentElement('afterbegin',document.createElement('span'))||header.firstElementChild).insertAdjacentHTML('afterend',`<div class="recordToolbar" role="group" aria-label="編輯紀錄"><button type="button" id="undoDeletion" class="iconButton" aria-label="復原變更" onclick="replayDeletion(true)">${icon}</button><button type="button" id="redoDeletion" class="iconButton" aria-label="重做變更" onclick="replayDeletion(false)">${icon.replace('<path','<path transform="translate(24 0) scale(-1 1)"')}</button></div>`);
+    (app.querySelector('#headTools')?.insertAdjacentElement('afterbegin',document.createElement('span'))||header.firstElementChild).insertAdjacentHTML('afterend',`<div class="recordToolbar" role="group" aria-label="編輯紀錄"><button type="button" id="undoDeletion" class="iconButton" aria-label="復原變更" onclick="replayDeletion(true)">${icon}</button><button type="button" id="redoDeletion" class="iconButton" aria-label="重做變更" onclick="replayDeletion(false)">${icon.replace('<path','<path transform="translate(24 0) scale(-1 1)"')}</button></div>`);
   }
   refreshDeletionControls();
 }
@@ -1896,7 +1900,7 @@ function relativeDay(iso){
   return diff<=0?'今天':diff===1?'昨天':diff<7?`${diff} 天前`:diff<14?'上週':`${Math.floor(diff/7)} 週前`;
 }
 function cardNames(names){return names.map(name=>`<span>${nameHTML(name)}</span>`).join('<i class="nameSep" aria-hidden="true">/</i>')}
-function homeSessionCards(ss,parent='home'){
+function homeSessionCards(ss,parent='history'){
   return ss.map(session=>{
     const parts=partsFor(session),seen=new Set();
     const movements=workoutBlocks(session).flatMap(block=>block.members).filter(entry=>!seen.has(entry.name)&&seen.add(entry.name));
@@ -1909,7 +1913,7 @@ function homeSessionCards(ss,parent='home'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.61，重新載入 App">V0.9.61 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.62，重新載入 App">V0.9.62 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -2258,7 +2262,7 @@ function openEntryForm(){
   entryFormOpen=true;
   details.scrollIntoView({block:'start'});
 }
-function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();return `<header class="modeHeader"><div class="modeBar">${modeSwitch('edit')}<div class="headTools" id="headTools"><button type="button" class="iconButton" aria-label="儲存" title="儲存" onclick="saveWork()">${ICON.save}</button>${historyWork?`<button type="button" class="iconButton" aria-label="取消變更" title="取消" onclick="cancelHistoryWork()">${ICON.cancel}</button>`:''}<button type="button" class="iconButton danger" aria-label="刪除整次訓練" title="刪除" onclick="deleteWork()">${ICON.trash}</button></div></div><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(a.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',a.gym))}">${esc(a.gym)}</span>${historyWork?'':'<span class="liveDot">進行中</span>'}</p></div></header><dialog id="modeDialog" class="actionDialog" aria-labelledby="modeDialogTitle"><h2 id="modeDialogTitle">還沒儲存</h2><p class="muted">這次的變更還沒儲存，要先儲存再切到預覽嗎？</p><div class="stack"><button class="primary" onclick="this.closest('dialog').close();saveWork(true)">儲存並預覽</button><button class="danger" onclick="this.closest('dialog').close();discardAndPreview()">不儲存，放棄變更</button><form method="dialog"><button class="secondary">繼續編輯</button></form></div></dialog>${a.sets.length?summaryOverview(a,partStats(a,group(a))).replace('class="panel summaryOverview"','class="panel summaryOverview workOverview"'):''}<details id="entryForm" class="panel entryDisclosure" ${entryFormOpen?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary><span>新增組別</span><span aria-hidden="true">⌄</span></summary><div class="field">${workoutExerciseFields(s)}</div>
+function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();const dirty=workDirty();return `<div class="modeBar isEdit" style="--gym:${esc(preferredColor('gyms',a.gym))}">${modeSwitch('edit')}<div class="headTools" id="headTools"><button type="button" class="iconButton saveBtn ${dirty?'dirty':''}" aria-label="${dirty?'儲存（有未儲存的變更）':'儲存'}" title="儲存" onclick="saveWork()">${ICON.save}</button>${historyWork?`<button type="button" class="iconButton" aria-label="取消變更" title="取消" onclick="cancelHistoryWork()">${ICON.cancel}</button>`:''}<button type="button" class="iconButton danger" aria-label="刪除整次訓練" title="刪除" onclick="deleteWork()">${ICON.trash}</button></div></div><header class="modeHeader"><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(a.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',a.gym))}">${esc(a.gym)}</span>${historyWork?'':'<span class="liveDot">進行中</span>'}</p></div></header><dialog id="modeDialog" class="actionDialog" aria-labelledby="modeDialogTitle"><h2 id="modeDialogTitle">還沒儲存</h2><p class="muted">這次的變更還沒儲存，要先儲存再切到預覽嗎？</p><div class="stack"><button class="primary" onclick="this.closest('dialog').close();saveWork(true)">儲存並預覽</button><button class="danger" onclick="this.closest('dialog').close();discardAndPreview()">不儲存，放棄變更</button><form method="dialog"><button class="secondary">繼續編輯</button></form></div></dialog>${a.sets.length?summaryOverview(a,partStats(a,group(a))).replace('class="panel summaryOverview"','class="panel summaryOverview workOverview"'):''}<details id="entryForm" class="panel entryDisclosure" ${entryFormOpen?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary><span>新增組別</span><span aria-hidden="true">⌄</span></summary><div class="field">${workoutExerciseFields(s)}</div>
 ${s.exercise?`${editor(d)}<div class="field"><button class="primary" onclick="saveSet()">${d.entries[0]?.cardio?'儲存有氧':'儲存這一組'}</button></div>`:`<p class="muted">${s.pendingFamily?'請先選擇器材／變體。':'此部位尚無器材。'}</p>`}</details>${recordBlocks(a)}${historyWork?'':a.sets.length?'<button class="primary" onclick="finish()">結束訓練</button>':'<button class="secondary" onclick="discardEmpty()">取消訓練</button>'}`}
 function group(s,indices=null){
   const groups=new Map();
@@ -2500,7 +2504,7 @@ const cards=summarySort==='part'?parts.map(stats=>{
   const {movement,index}=movements[0];
   return summaryMovementCard(block,movement,index,s);
 }).join('');
-return `<header class="modeHeader"><div class="modeBar">${modeSwitch('preview')}<div class="headTools"><button type="button" class="iconButton" aria-label="匯出紀錄" title="匯出" onclick="openSummaryActions('export')">${ICON.share}</button>${s===db.active?'':`<button class="small" onclick="backFromSummary()">${summaryBackLabel()}</button>`}</div></div><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(s.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',s.gym))}">${esc(s.gym)}</span>${s===db.active?'<span class="liveDot">進行中</span>':''}</p></div></header>${overview}${gs.length?segment([['order','動作順序'],['part','依部位']],summarySort,'setSummarySort'):''}<div class="row between field"><small>${gs.length?'點擊動作看明細':'此筆訓練沒有組別。'}</small><button id="toggleAll" class="small secondary" ${gs.length?'':'disabled'} onclick="toggleAll()">${summarySort==='order'&&gs.length&&gs.every(g=>g.members.length>1)?'全部收合':'全部展開'}</button></div> ${cards}<p class="muted">部位組數合計正式、超級和遞減組。超級組和遞減組在同一部位各計一組。</p><dialog id="summaryActionsDialog" class="actionDialog" aria-labelledby="summaryActionsTitle"><h2 id="summaryActionsTitle"></h2><div id="summaryActionChoices" class="stack"></div><form method="dialog"><button class="secondary">取消</button></form></dialog>`}
+return `<div class="modeBar" style="--gym:${esc(preferredColor('gyms',s.gym))}">${modeSwitch('preview')}<div class="headTools"><button type="button" class="iconButton" aria-label="匯出紀錄" title="匯出" onclick="openSummaryActions('export')">${ICON.share}</button>${s===db.active?'':`<button class="small" onclick="backFromSummary()">${summaryBackLabel()}</button>`}</div></div><header class="modeHeader"><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(s.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',s.gym))}">${esc(s.gym)}</span>${s===db.active?'<span class="liveDot">進行中</span>':''}</p></div></header>${overview}${gs.length?segment([['order','動作順序'],['part','依部位']],summarySort,'setSummarySort'):''}<div class="row between field"><small>${gs.length?'點擊動作看明細':'此筆訓練沒有組別。'}</small><button id="toggleAll" class="small secondary" ${gs.length?'':'disabled'} onclick="toggleAll()">${summarySort==='order'&&gs.length&&gs.every(g=>g.members.length>1)?'全部收合':'全部展開'}</button></div> ${cards}<p class="muted">部位組數合計正式、超級和遞減組。超級組和遞減組在同一部位各計一組。</p><dialog id="summaryActionsDialog" class="actionDialog" aria-labelledby="summaryActionsTitle"><h2 id="summaryActionsTitle"></h2><div id="summaryActionChoices" class="stack"></div><form method="dialog"><button class="secondary">取消</button></form></dialog>`}
 
 function openSummaryActions(mode){
   const exporting=mode==='export';
@@ -2546,6 +2550,7 @@ function saveWork(thenPreview=false){
   if(historyWork)Object.assign(historyWork,workoutEditCheckpoint(session));
   if(!persist()){alert(err);return}
   toast('已儲存');
+  if(!thenPreview)render();
   if(thenPreview)withModeAnim('animPreview',()=>historyWork?closeHistoryWork():displaySummary(session.id,{view:'work'}));
 }
 function discardAndPreview(){
@@ -3173,7 +3178,7 @@ function tidyNameSeps(){
 }
 addEventListener('resize',()=>tidyNameSeps());
 let edgeBack=null;
-function edgeBackButton(){return [...document.querySelectorAll('#app header button.small')].find(b=>/^(返回|取消)/.test(b.textContent.trim()))}
+function edgeBackButton(){return [...document.querySelectorAll('#app header button.small,#app .modeBar button.small')].find(b=>/^(返回|取消)/.test(b.textContent.trim()))}
 addEventListener('touchstart',event=>{
   const t=event.touches[0];edgeBack=null;
   if(event.touches.length!==1||t.clientX>24||document.querySelector('dialog[open]'))return;
