@@ -478,6 +478,14 @@ tr.swiping>td{transition:none!important}
 .fillLast{margin-left:auto;width:auto!important;flex:none;min-height:26px!important;padding:2px 10px!important;border-radius:999px!important;font-size:12px!important;font-weight:700;background:color-mix(in srgb,var(--accent) 20%,transparent)!important;color:var(--accent)!important}
 .lastTime>span:first-child{display:flex;align-items:center;gap:8px;width:100%;white-space:nowrap}
 .toast{white-space:nowrap;max-width:calc(100vw - 40px)}
+.cardioWatch{display:flex;align-items:center;gap:10px;margin:4px 0 14px;padding:10px 10px 10px 16px;border-radius:16px;background:rgba(255,255,255,.05)}
+.cwTime{flex:1;font-size:30px;font-weight:700;letter-spacing:-.01em;color:var(--muted)}
+.cardioWatch.running .cwTime{color:var(--txt)}
+.cwBtn{width:48px;min-width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;display:grid;place-items:center}
+.cwBtn svg{width:22px;height:22px}
+.cwGo{background:var(--gym,var(--accent))!important;color:#111214}
+.cwStop{background:rgba(255,105,97,.16)!important;color:var(--danger)}
+.cwStop:disabled{opacity:.35}
 body:has(.modeBar) .toast{top:calc(74px + env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){.homeCard,#records tr>td,.swipeActions,.timerRing,.weekTrack>span{transition:none!important}}
 /* ---- pass 7 ---- */
@@ -1579,9 +1587,25 @@ function repFields(i,e){
   const input=(k,l,value,handler,mode='decimal',step='any')=>field(l,`<input aria-label="${l}" type="number" inputmode="${mode}" min="0" step="${step}" value="${esc(value)}" placeholder="—" oninput="${handler}">`);
   return `<div class="grid three">${input('full','自主',e.full,`setNumber(${i},'full',this)`)}${input('assist','輔助',assist?fmt(assist):'',`setAssist(${i},this)`)}${input('rir','RIR',e.rir,`setNumber(${i},'rir',this)`,'numeric','1')}</div>`;
 }
+// ---- Cardio stopwatch: fills the minutes field on stop ----
+let cardioWatch=(()=>{try{return JSON.parse(localStorage.getItem('training-log.cardioWatch'))}catch{return null}})()||{running:false,startAt:0,elapsed:0};
+function saveCardioWatch(){try{localStorage.setItem('training-log.cardioWatch',JSON.stringify(cardioWatch))}catch{}}
+function cwTotal(){return cardioWatch.elapsed+(cardioWatch.running?Date.now()-cardioWatch.startAt:0)}
+const CW_ICON={play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',pause:'<rect x="6.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.2" fill="currentColor" stroke="none"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>'};
+function cardioWatchHTML(i){
+  const t=cwTotal(),run=cardioWatch.running;
+  return `<div class="cardioWatch${run?' running':''}" id="cardioWatch" data-i="${i}"><span class="cwTime num" id="cwTime">${swFormat(t,false)}</span>
+    <button type="button" class="cwBtn cwGo" id="cwGo" aria-label="${run?'暫停':'開始'}" title="${run?'暫停':'開始'}" onclick="cardioWatchToggle()"><svg viewBox="0 0 24 24" aria-hidden="true">${run?CW_ICON.pause:CW_ICON.play}</svg></button>
+    <button type="button" class="cwBtn cwStop" id="cwStop" aria-label="停止並填入時間" title="停止並填入時間" onclick="cardioWatchStop(${i})"${t?'':' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true">${CW_ICON.stop}</svg></button></div>`;
+}
+function paintCardioWatch(){const box=$('cardioWatch');if(!box)return;box.outerHTML=cardioWatchHTML(Number(box.dataset.i))}
+function cardioWatchToggle(){if(cardioWatch.running){cardioWatch.elapsed=cwTotal();cardioWatch.running=false}else{cardioWatch.startAt=Date.now();cardioWatch.running=true}saveCardioWatch();paintCardioWatch()}
+function cardioWatchStop(i){const ms=cwTotal();if(!ms)return;const minutes=Math.max(.1,Math.round(ms/6000)/10);cardioWatch={running:false,startAt:0,elapsed:0};saveCardioWatch();changeEntry(i,'minutes',String(minutes));render();toast(`已填入 ${fmt(minutes)} 分鐘`)}
+setInterval(()=>{if(cardioWatch.running){const el=$('cwTime');if(el)el.textContent=swFormat(cwTotal(),false)}},250);
 function cardioEditor(e,i){
   const previous=e.speedUnit&&!hasCardioLevels(e)?`<p class="muted">原紀錄 ${esc(cardioValues(e).join(' · '))}</p>`:'';
-  return `<div class="panel"><h3>${esc(e.name)}</h3>${previous}<div class="grid three">${[['speedLevel','速度段數'],['inclineLevel','坡度段數'],['minutes','時間（分鐘）']].map(([key,label])=>field(label,`<input aria-label="${label}" type="number" inputmode="${key==='minutes'?'decimal':'numeric'}" min="0" step="${key==='minutes'?'any':'1'}" value="${esc(e[key])}" oninput="setNumber(${i},'${key}',this)">`)).join('')}</div></div>`;
+  const watch=tab==='work'&&!historyWork&&i===0?cardioWatchHTML(i):'';
+  return `<div class="panel"><h3>${esc(e.name)}</h3>${previous}${watch}<div class="grid three">${[['speedLevel','速度段數'],['inclineLevel','坡度段數'],['minutes','時間（分鐘）']].map(([key,label])=>field(label,`<input aria-label="${label}" type="number" inputmode="${key==='minutes'?'decimal':'numeric'}" min="0" step="${key==='minutes'?'any':'1'}" value="${esc(e[key])}" oninput="setNumber(${i},'${key}',this)">`)).join('')}</div></div>`;
 }
 function hasCardioLevels(e){return e.speedLevel!=null||e.inclineLevel!=null}
 function validCardioLevel(value){return value!==''&&value!=null&&Number.isInteger(Number(value))&&Number(value)>=0}
@@ -2063,12 +2087,12 @@ function homeSessionCards(ss,parent='history'){
     const [y,m,d]=session.date.split('-').map(Number),weekday='日一二三四五六'[new Date(y,m-1,d).getDay()];
     return `<button class="homeCard" data-swipe="session" data-id="${esc(session.id)}" style="--gym:${esc(preferredColor('gyms',session.gym))}" onclick="openSummary(this.dataset.id,'${parent}')">
       <span class="homeCardHead"><span class="homeCardDate"><b>${m}/${d}</b><small>${y} · 週${weekday}</small></span><span class="homeCardWhen">${relativeDay(session.date)}<i aria-hidden="true">›</i></span></span>
-      <span class="homeCardMeta"><span class="homeCardGym">${esc(session.gym)}</span><span class="homeCardStats">${group(session).length} 個動作<i>·</i>${session.sets.length} 組</span></span>
+      <span class="homeCardMeta"><span class="homeCardGym">${esc(session.gym)}</span><span class="homeCardStats">${group(session).length} 個動作<i>·</i>${workingSetCount(session)} 組${(c=>c?`<i>·</i>有氧 ${fmt(c.minutes)} 分`:'')(cardioTotals(session))}</span></span>
       <span class="homeCardRows">${rows.map(row=>`<span class="homeCardRow" data-part="${esc(row.part)}"${colorStyle('parts',row.part,'part')}>${partGlyph(row.part)}<span class="homeCardNames">${cardNames(row.names)}</span></span>`).join('')}</span>
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.0，重新載入 App">V1.0.0 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.1，重新載入 App">V1.0.1 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2462,7 +2486,7 @@ function exportData(session){
     label:block.members.length>1?`${i+1}${'ABCDEFG'[j]}`:String(i+1),super:block.members.length>1&&j===0,
     name:movement.name.replace(/\s+-\s+/,' '),part:movement.part,lines:exportSetLines(movement)})));
   const timing=sessionTiming(session);
-  return {date:session.date,gym:session.gym,duration:timing?durationText(timing.ms):'',durationShort:timing?(m=>m<60?[String(m),'分']:[`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,'時'])(Math.max(0,Math.round(timing.ms/60000))):null,moves:group(session).length,sets:working.length,reps:Math.round(entries.reduce((sum,e)=>sum+reps(e),0)),parts,movements};
+  return {date:session.date,gym:session.gym,duration:timing?durationText(timing.ms):'',durationShort:timing?(m=>m<60?[String(m),'分']:[`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,'時'])(Math.max(0,Math.round(timing.ms/60000))):null,moves:group(session).length,sets:working.length,cardio:cardioTotals(session),reps:Math.round(entries.reduce((sum,e)=>sum+reps(e),0)),parts,movements};
 }
 function exportSetLines(movement){
   const out=[];
@@ -2482,7 +2506,7 @@ function exportSetLines(movement){
 function summaryText(session){
   const data=exportData(session);
   const lines=[`${dispDate(data.date,true)}｜${data.gym}`,`動作 ${data.moves} · 有效組數 ${data.sets} · 總次數 ${data.reps} 下 · 總時間 ${data.duration||'無紀錄'}`];
-  if(data.parts.length)lines.push(data.parts.map(p=>`${p.part} ${p.sets} 組 · ${p.reps} 下`).join('｜'));
+  if(data.parts.length||data.cardio)lines.push([...data.parts.map(p=>`${p.part} ${p.sets} 組 · ${p.reps} 下`),...(data.cardio?[`有氧 ${fmt(data.cardio.minutes)} 分鐘`]:[])].join('｜'));
   for(const m of data.movements){
     lines.push('',`${m.label.padEnd(3,' ')}${m.name}｜${m.part}${m.super?'｜超級組':''}`);
     for(const line of m.lines)lines.push(`    ${line.cardio?`${line.weight} · ${line.reps}`:`${line.tag?line.tag+' ':''}${line.weight} × ${line.reps}`}${line.extra?`（${line.extra}）`:''}`);
@@ -2539,13 +2563,13 @@ function drawSummaryImage(session){
     });
     y+=140+28;
     // part bar
-    if(data.parts.length){
+    if(data.parts.length||data.cardio){
       const total=data.parts.reduce((a,p)=>a+p.sets,0),bw=W-P*2;let x=P;
-      data.parts.forEach(p=>{const w=bw*p.sets/total-(data.parts.length>1?6:0);if(draw){roundRect(ctx,x,y,Math.max(w,8),12,6);ctx.fillStyle=preferredColor('parts',p.part);ctx.fill()}x+=w+6});
-      y+=50;let lx=P;
-      data.parts.forEach(p=>{
+      if(data.parts.length){data.parts.forEach(p=>{const w=bw*p.sets/total-(data.parts.length>1?6:0);if(draw){roundRect(ctx,x,y,Math.max(w,8),12,6);ctx.fillStyle=preferredColor('parts',p.part);ctx.fill()}x+=w+6});y+=50}else y+=30;
+      let lx=P;
+      [...data.parts,...(data.cardio?[{part:'有氧',cardio:data.cardio}]:[])].forEach(p=>{
         ctx.font=`700 26px ${F}`;const pw=ctx.measureText(p.part).width;
-        const rest=` ${p.sets} 組 · ${p.reps} 下`;ctx.font=`500 26px ${F}`;const rw=ctx.measureText(rest).width;
+        const rest=p.cardio?` ${fmt(p.cardio.minutes)} 分鐘`:` ${p.sets} 組 · ${p.reps} 下`;ctx.font=`500 26px ${F}`;const rw=ctx.measureText(rest).width;
         if(lx+pw+rw>W-P){lx=P;y+=40}
         text(p.part,lx,y,`700 26px ${F}`,preferredColor('parts',p.part));
         text(rest,lx+pw,y,`500 26px ${F}`,'#a1a1aa');
@@ -2626,6 +2650,8 @@ function compactExercise(g){
   return simpleRows(g,true).map(block=>`${block.basis?`<div class="weightBasis">${esc(block.basis)}</div>`:''}${[...block.rows.values()].map(r=>`<div class="row between summary-weight"><b>${unitHTML(r.label)}</b><span>${unitHTML(summaryValue(r))}</span></div>`).join('')}`).join('');
 }
 function toggleAll(){let a=[...document.querySelectorAll('.exercise-summary')],open=a.some(x=>!x.open);a.forEach(x=>x.open=open);$('toggleAll').textContent=open?'收合明細':'展開明細'}
+function cardioTotals(session){const list=session.sets.flatMap(set=>set.entries.filter(e=>e.cardio));return list.length?{count:list.length,minutes:Math.round(list.reduce((sum,e)=>sum+(Number(e.minutes)||0),0)*10)/10}:null}
+function workingSetCount(session){return session.sets.filter(set=>set.type!=='暖身組'&&!set.entries.every(e=>e.cardio)).length}
 function partStats(session,groups){
   const parts=new Map();
   for(const group of groups){
@@ -2669,11 +2695,12 @@ function summaryOverview(session,parts){
   const partReps=part=>Math.round(entries.filter(e=>e.part===part).reduce((sum,e)=>sum+reps(e),0));
   const counted=parts.filter(stats=>stats.sets.size);
   const total=counted.reduce((sum,stats)=>sum+stats.sets.size,0)||1;
-  const moves=group(session).length,timing=sessionTiming(session);
+  const moves=group(session).length,timing=sessionTiming(session),cardio=cardioTotals(session);
+  const cardioItem=cardio?`<span class="legendItem" data-part="有氧"${colorStyle('parts','有氧','part')}><span class="legendIcon">${partGlyph('有氧')}</span><span class="legendText"><b class="num">${fmt(cardio.minutes)}<small>分</small></b><small>${cardio.count} 筆有氧</small></span></span>`:'';
   return `<section class="panel summaryOverview" style="--gym:${esc(preferredColor('gyms',session.gym))}">
     <div class="overviewStats${timing||session!==db.active?' withTime':''}"><div><small>動作</small><b>${moves}<span class="unit">個</span></b></div><div><small>有效組數</small><b>${working.length}<span class="unit">組</span></b></div><div><small>總次數</small><b>${totalReps}<span class="unit">下</span></b></div>${!timing&&session!==db.active?`<div><small>總時間</small><b class="noTime">無紀錄</b></div>`:''}${timing?`<div><small>${timing.live?'已訓練':'總時間'}</small>${timing.live?`<b class="liveClock" data-live-since="${timing.start}" data-live-fmt="clock">${liveClock(timing.ms)}</b>`:`<b>${durationHTML(timing.ms)}</b>`}</div>`:''}</div>
-    ${counted.length?`<div class="partBar">${counted.map(stats=>`<i data-part="${esc(stats.part)}"${colorStyle('parts',stats.part,'part')} style="flex:${stats.sets.size}"></i>`).join('')}</div>
-    <div class="partLegend iconLegend">${counted.map(stats=>`<span class="legendItem" data-part="${esc(stats.part)}"${colorStyle('parts',stats.part,'part')}><span class="legendIcon">${partGlyph(stats.part)}</span><span class="legendText"><b class="num">${stats.sets.size}<small>組</small></b><small>${partReps(stats.part)} 下</small></span></span>`).join('')}</div>`:''}
+    ${counted.length?`<div class="partBar">${counted.map(stats=>`<i data-part="${esc(stats.part)}"${colorStyle('parts',stats.part,'part')} style="flex:${stats.sets.size}"></i>`).join('')}</div>`:''}
+    ${counted.length||cardio?`<div class="partLegend iconLegend">${counted.map(stats=>`<span class="legendItem" data-part="${esc(stats.part)}"${colorStyle('parts',stats.part,'part')}><span class="legendIcon">${partGlyph(stats.part)}</span><span class="legendText"><b class="num">${stats.sets.size}<small>組</small></b><small>${partReps(stats.part)} 下</small></span></span>`).join('')}${cardioItem}</div>`:''}
   </section>`;
 }
 function partCountText(stats){
