@@ -598,11 +598,21 @@ button.primary:not(:disabled):active{filter:brightness(.92)}
 .gymChip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gym,#888);box-shadow:0 0 6px var(--gym,#888)}
 .summaryOverview{background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 36%,transparent),transparent 64%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 13%,#1a1a1e),#141417 78%)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym,#888) 40%,transparent)!important}
 /* calendar slide */
-@keyframes calNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes calPrev{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes calNext{from{opacity:0;transform:translateX(40%)}to{opacity:1;transform:none}}
+@keyframes calPrev{from{opacity:0;transform:translateX(-40%)}to{opacity:1;transform:none}}
 .calendar.slideNext{animation:calNext .3s cubic-bezier(.2,.8,.2,1)}
 .calendar.slidePrev{animation:calPrev .3s cubic-bezier(.2,.8,.2,1)}
-.calPanel{touch-action:pan-y}
+.calPanel{touch-action:pan-y;overflow:hidden}
+.calendar{will-change:transform}
+/* compact card rows: icon only, names flow inline */
+.partGlyph{width:36px!important;gap:0!important}
+.partGlyph small{display:none}
+.muscleImg{width:36px!important;height:36px!important}
+.homeCardRow{grid-template-columns:36px 1fr!important;align-items:center!important;gap:12px!important;min-height:38px}
+.homeCardRows{gap:6px!important}
+.homeCardNames{display:block!important;padding-top:0!important;line-height:1.5;white-space:normal}
+.homeCardNames>span{display:inline-block;max-width:100%;vertical-align:bottom;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
+.nameSep{font-style:normal;color:var(--faint);margin:0 7px;font-size:13px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
@@ -1840,20 +1850,21 @@ function relativeDay(iso){
   const diff=Math.round((new Date(today()+'T00:00')-new Date(iso+'T00:00'))/86400000);
   return diff<=0?'今天':diff===1?'昨天':diff<7?`${diff} 天前`:diff<14?'上週':`${Math.floor(diff/7)} 週前`;
 }
-function homeSessionCards(ss){
+function cardNames(names){return names.map(name=>`<span>${nameHTML(name)}</span>`).join('<i class="nameSep" aria-hidden="true">/</i>')}
+function homeSessionCards(ss,parent='home'){
   return ss.map(session=>{
     const parts=partsFor(session),seen=new Set();
     const movements=workoutBlocks(session).flatMap(block=>block.members).filter(entry=>!seen.has(entry.name)&&seen.add(entry.name));
     const rows=parts.map(part=>({part,names:movements.filter(entry=>entry.part===part).map(entry=>entry.name)})).filter(row=>row.names.length);
     const [y,m,d]=session.date.split('-').map(Number),weekday='日一二三四五六'[new Date(y,m-1,d).getDay()];
-    return `<button class="homeCard" data-swipe="session" data-id="${esc(session.id)}" style="--gym:${esc(preferredColor('gyms',session.gym))}" onclick="openSummary(this.dataset.id,'home')">
+    return `<button class="homeCard" data-swipe="session" data-id="${esc(session.id)}" style="--gym:${esc(preferredColor('gyms',session.gym))}" onclick="openSummary(this.dataset.id,'${parent}')">
       <span class="homeCardHead"><span class="homeCardDate"><b>${m}/${d}</b><small>${y} · 週${weekday}</small></span><span class="homeCardWhen">${relativeDay(session.date)}<i aria-hidden="true">›</i></span></span>
       <span class="homeCardMeta"><span class="homeCardGym">${esc(session.gym)}</span><span class="homeCardStats">${group(session).length} 個動作<i>·</i>${session.sets.length} 組</span></span>
-      <span class="homeCardRows">${rows.map(row=>`<span class="homeCardRow" data-part="${esc(row.part)}"${colorStyle('parts',row.part,'part')}>${partGlyph(row.part)}<span class="homeCardNames">${row.names.map(name=>`<span>${nameHTML(name)}</span>`).join('')}</span></span>`).join('')}</span>
+      <span class="homeCardRows">${rows.map(row=>`<span class="homeCardRow" data-part="${esc(row.part)}"${colorStyle('parts',row.part,'part')}>${partGlyph(row.part)}<span class="homeCardNames">${cardNames(row.names)}</span></span>`).join('')}</span>
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.58，重新載入 App">V0.9.58 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.59，重新載入 App">V0.9.59 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -2577,29 +2588,17 @@ function gymColor(gym){
 function gymLabel(gym){
   return `<span class="gymLabel" data-gym-color="${gymColor(gym)}"${colorStyle('gyms',gym,'gym')}>${esc(gym)}</span>`;
 }
-function sessionCards(ss,parent='history'){
-  return ss.map(session=>{
-    const parts=partsFor(session),seen=new Set();
-    const movements=workoutBlocks(session).flatMap(block=>block.members).filter(entry=>!seen.has(entry.name)&&seen.add(entry.name));
-    const rows=parts.map(part=>({part,names:movements.filter(entry=>entry.part===part).map(entry=>entry.name)})).filter(row=>row.names.length);
-    const [y,m,d]=session.date.split('-').map(Number),weekday='日一二三四五六'[new Date(y,m-1,d).getDay()];
-    return `<button class="historyCard" data-swipe="session" data-id="${esc(session.id)}" style="--gym:${esc(preferredColor('gyms',session.gym))}" onclick="openSummary(this.dataset.id,'${parent}')">
-      <span class="dateTile"><small>${m}月</small><b class="num">${d}</b><small>週${weekday}</small></span>
-      <span class="historyBody"><span class="historyMeta"><span class="historyGym">${esc(session.gym)}</span><span>${group(session).length} 個動作 · ${session.sets.length} 組</span></span>
-      <span class="homeCardRows">${rows.map(row=>`<span class="homeCardRow"${colorStyle('parts',row.part,'part')} data-part="${esc(row.part)}">${partGlyph(row.part)}<span class="homeCardNames">${row.names.map(name=>`<span>${nameHTML(name)}</span>`).join('')}</span></span>`).join('')}</span></span>
-    </button>`;
-  }).join('')||historyEmpty();
-}
+function sessionCards(ss,parent='history'){return homeSessionCards(ss,parent)||historyEmpty()}
 function historyEmpty(){
   if(!db.sessions.some(session=>session.sets.length))return emptyState('calendar','還沒有訓練紀錄','完成第一次訓練後，紀錄會出現在這裡',`<button class="small" onclick="beginSetup()">開始訓練</button>`);
   if(historyGym||historyPart||historyEx)return emptyState('search','沒有符合條件的訓練','換個篩選條件試試看',`<button class="small" onclick="clearHistoryFilters()">清除篩選</button>`);
   if(historyView==='calendar'&&day)return emptyState('moon','這天沒有訓練','休息也是訓練的一部分');
   return emptyState('calendar','這段期間沒有訓練','');
 }
-const MUSCLE_ICONS={胸:'chest',背:'back',肩:'shoulders',腹:'abs',手臂:'arms',腿:'legs',臀:'legs',有氧:'cardio'};
+const MUSCLE_ICONS={胸:'chest',背:'back',肩:'shoulders',腹:'abs',手臂:'arms',腿:'legs',臀:'legs',臀腿:'legs',腿臀:'legs',有氧:'cardio'};
 function partGlyph(part){
   const icon=MUSCLE_ICONS[part];
-  return `<span class="partGlyph" title="${esc(part)}">${icon?`<img class="muscleImg" src="icons/muscle-${icon}.png" alt="" loading="lazy" decoding="async">`:`<span class="muscleFallback">${esc(String(part).slice(0,1))}</span>`}<small>${esc(part)}</small></span>`;
+  return `<span class="partGlyph" title="${esc(part)}" aria-label="${esc(part)}" role="img">${icon?`<img class="muscleImg" src="icons/muscle-${icon}.png" alt="" loading="lazy" decoding="async">`:`<span class="muscleFallback">${esc(String(part).slice(0,1))}</span>`}</span>`;
 }
 const EMPTY_ICONS={
   dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
@@ -2993,7 +2992,7 @@ const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4
 function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();let views={home,setup,work,records,history,settings,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
+nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
@@ -3030,16 +3029,34 @@ function paintSplitStrip(box){
   box.classList.add('splitStrip');
 }
 let calSwipe=null;
+function calReset(el){if(!el)return;el.style.transition='transform .25s cubic-bezier(.2,.8,.2,1),opacity .25s';el.style.transform='';el.style.opacity=''}
 document.getElementById('app').addEventListener('pointerdown',event=>{
-  const panel=event.target.closest('.calPanel');
-  calSwipe=panel?{x:event.clientX,y:event.clientY,id:event.pointerId}:null;
+  const panel=event.target.closest('.calPanel'),el=panel?.querySelector('.calendar');
+  calSwipe=el?{x:event.clientX,y:event.clientY,id:event.pointerId,el,drag:false,dx:0}:null;
+});
+document.getElementById('app').addEventListener('pointermove',event=>{
+  if(!calSwipe||event.pointerId!==calSwipe.id)return;
+  const dx=event.clientX-calSwipe.x,dy=event.clientY-calSwipe.y;
+  if(!calSwipe.drag){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){calSwipe=null;return}if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.2)return;calSwipe.drag=true;calSwipe.x=event.clientX-Math.sign(dx)*10}
+  const d=event.clientX-calSwipe.x;calSwipe.dx=d;
+  const el=calSwipe.el;el.style.transition='none';el.style.transform=`translateX(${d}px)`;el.style.opacity=String(Math.max(.35,1-Math.abs(d)/(el.offsetWidth*1.1)));
 });
 document.getElementById('app').addEventListener('pointerup',event=>{
   if(!calSwipe||event.pointerId!==calSwipe.id)return;
-  const dx=event.clientX-calSwipe.x,dy=event.clientY-calSwipe.y;calSwipe=null;
-  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swipeClickBlock=Date.now()+350;moveMonth(dx<0?1:-1)}
+  const {el,drag,dx}=calSwipe;calSwipe=null;
+  if(!drag)return;
+  swipeClickBlock=Date.now()+400;
+  if(Math.abs(dx)>Math.min(80,el.offsetWidth*.22)){
+    const dir=dx<0?1:-1;
+    el.style.transition='transform .16s ease-in,opacity .16s ease-in';el.style.transform=`translateX(${-dir*el.offsetWidth*.6}px)`;el.style.opacity='0';
+    setTimeout(()=>moveMonth(dir),150);
+  }else calReset(el);
 });
-document.getElementById('app').addEventListener('pointercancel',()=>{calSwipe=null});
+document.getElementById('app').addEventListener('pointercancel',()=>{if(calSwipe?.drag)calReset(calSwipe.el);calSwipe=null});
+function tidyNameSeps(){
+  document.querySelectorAll('#app .nameSep').forEach(sep=>{sep.style.visibility='';const next=sep.nextElementSibling;if(next&&next.offsetTop>sep.offsetTop+4)sep.style.visibility='hidden'});
+}
+addEventListener('resize',()=>tidyNameSeps());
 function paintSplitStrips(){
   stripObserver?.disconnect();
   document.querySelectorAll('#app .mixedBlock,#app .recordBlock').forEach(box=>{paintSplitStrip(box);stripObserver?.observe(box)});
