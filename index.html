@@ -522,6 +522,33 @@ tr.swiping>td{transition:none!important}
 .exportChoice{display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 16px!important}
 .exportChoice b{font-size:16px}
 .exportChoice small{font-size:12.5px;color:var(--muted);font-weight:500}
+/* ---- pass 8 ---- */
+/* home card: stronger gym color */
+.homeCard{background:radial-gradient(130% 150% at 100% 0%,color-mix(in srgb,var(--gym,#888) 30%,transparent),transparent 62%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 9%,#1a1a1e),#141417 75%)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym,#888) 30%,transparent),0 1px 0 rgba(0,0,0,.4)!important}
+.homeCardRows{border-top-color:color-mix(in srgb,var(--gym,#888) 18%,rgba(255,255,255,.06))!important}
+/* colored segmented control (set types) */
+.seg.colored>button{color:color-mix(in srgb,var(--c) 45%,#55555d)}
+.seg.colored>button.active{color:var(--c)}
+.seg.colored>.segThumb{background-image:none!important;background-color:color-mix(in srgb,var(--thumb-c,#888) 24%,#2a2a2f);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--thumb-c,#888) 35%,transparent),0 3px 10px rgba(0,0,0,.45);transition:transform .34s cubic-bezier(.3,1.25,.5,1),background-color .3s,box-shadow .3s}
+.segNoAnim>.segThumb{transition:none!important}
+/* tools drag */
+.toolList>.toolCard{margin:12px 0}
+.toolHead{-webkit-user-select:none;user-select:none}
+.toolCard.dragSource{opacity:.35}
+.dragGhost .toolCard{box-shadow:0 20px 50px rgba(0,0,0,.6);transform:scale(1.02)}
+.toolCard .seg{margin-bottom:14px}
+/* stopwatch */
+.swClock{font-size:44px!important}
+.swClock small{font-size:24px;color:var(--muted);margin-left:1px}
+.timerRing.sw{transition:stroke-dashoffset .05s linear}
+.lapList{margin-top:12px;display:flex;flex-direction:column}
+.lapRow{display:grid;grid-template-columns:1fr auto 90px;align-items:center;gap:10px;min-height:44px;border-bottom:.5px solid var(--line);font-size:14.5px}
+.lapRow span{color:var(--muted);font-weight:500}
+.lapRow b{font-weight:600;font-variant-numeric:tabular-nums}
+.lapRow small{text-align:right;color:var(--faint);font-variant-numeric:tabular-nums}
+.lapRow.current b{color:var(--txt)}
+.lapRow.fast b{color:#7ee0a1}
+.lapRow.slow b{color:#ff8a80}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
@@ -1085,7 +1112,7 @@ function timerDone(){
 }
 function tickTimer(){
   if(restTimer.endAt&&restTimer.endAt<=Date.now())timerDone();
-  const ring=$('timerRing');if(!ring)return;
+  const ring=$('timerRing');if(!ring||!$('timerClock'))return;
   const left=timerLeft(),running=!!restTimer.endAt,total=Math.max(restTimer.duration,left,1),done=!running&&left<=0;
   ring.style.strokeDashoffset=(339.3*(1-left/total)).toFixed(1);
   $('timerClock').textContent=clock(left);
@@ -1100,23 +1127,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickTimer(
 /* ===== tools layout (order / collapse) ===== */
 const TOOL_KEYS=['timer','convert','orm','weekly','progress'];
 let toolPrefs=(()=>{try{return JSON.parse(localStorage.getItem('training-log.tools'))}catch{return null}})()||{order:TOOL_KEYS,collapsed:[]};
-let toolsArrange=false;
 function toolOrder(){return [...toolPrefs.order.filter(key=>TOOL_KEYS.includes(key)),...TOOL_KEYS.filter(key=>!toolPrefs.order.includes(key))]}
 function saveToolPrefs(){try{localStorage.setItem('training-log.tools',JSON.stringify(toolPrefs))}catch{}}
 function toolToggle(el){
-  if(!el.isConnected||toolsArrange)return;
+  if(!el.isConnected)return;
   const key=el.dataset.tool,set=new Set(toolPrefs.collapsed);
   el.open?set.delete(key):set.add(key);
   toolPrefs.collapsed=[...set];saveToolPrefs();
 }
-function moveTool(event,key,step){
-  event.preventDefault();event.stopPropagation();
-  const order=toolOrder(),from=order.indexOf(key),to=from+step;
-  if(to<0||to>=order.length)return;
-  order.splice(to,0,order.splice(from,1)[0]);
-  toolPrefs.order=order;saveToolPrefs();render();
-}
-function toggleToolsArrange(){toolsArrange=!toolsArrange;render()}
 const TOOL_ICONS={
   timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/>',
   convert:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
@@ -1125,16 +1143,63 @@ const TOOL_ICONS={
   progress:'<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>'
 };
 function toolShell(key,title,sub,body,id=''){
-  const order=toolOrder(),i=order.indexOf(key);
-  const open=!toolsArrange&&!toolPrefs.collapsed.includes(key);
-  return `<details class="panel toolCard tool-${key}" data-tool="${key}"${id?` id="${id}"`:''} ${open?'open':''} ontoggle="toolToggle(this)">
+  const open=!toolPrefs.collapsed.includes(key);
+  return `<details class="panel toolCard tool-${key}" data-tool="${key}" data-sort-item${id?` id="${id}"`:''} ${open?'open':''} ontoggle="toolToggle(this)">
     <summary class="toolHead"><span class="toolIcon"><svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS[key]}</svg></span><span class="toolTitle"><b>${title}</b><small>${sub}</small></span>
-    ${toolsArrange?`<span class="toolMove"><button type="button" class="small secondary" ${i===0?'disabled':''} onclick="moveTool(event,'${key}',-1)" aria-label="上移">↑</button><button type="button" class="small secondary" ${i===order.length-1?'disabled':''} onclick="moveTool(event,'${key}',1)" aria-label="下移">↓</button></span>`:'<span class="toolChevron" aria-hidden="true">⌃</span>'}</summary>
+    <span class="toolChevron" aria-hidden="true">⌃</span></summary>
     <div class="toolBody">${body}</div></details>`;
 }
+let stopwatch=(()=>{try{return JSON.parse(localStorage.getItem('training-log.stopwatch'))}catch{return null}})()||{running:false,startAt:0,elapsed:0,laps:[]};
+function saveStopwatch(){try{localStorage.setItem('training-log.stopwatch',JSON.stringify(stopwatch))}catch{}}
+function swTotal(){return stopwatch.elapsed+(stopwatch.running?Date.now()-stopwatch.startAt:0)}
+function swFormat(ms,cs=true){
+  const total=Math.max(0,Math.floor(ms/10)),c=total%100,sec=Math.floor(total/100),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,ss=sec%60;
+  const main=h?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`;
+  return cs?`${main}.${String(c).padStart(2,'0')}`:main;
+}
+function toggleStopwatch(){
+  if(stopwatch.running){stopwatch.elapsed=swTotal();stopwatch.running=false}
+  else{stopwatch.startAt=Date.now();stopwatch.running=true}
+  saveStopwatch();tickStopwatch(true);
+}
+function stopwatchSecond(){
+  if(stopwatch.running){stopwatch.laps.push(swTotal());navigator.vibrate?.(10)}
+  else{stopwatch.elapsed=0;stopwatch.laps=[]}
+  saveStopwatch();tickStopwatch(true);
+}
+function setTimerMode(mode){if(!['down','up'].includes(mode))return;toolPrefs.timerMode=mode;saveToolPrefs();render()}
+function lapRows(){
+  const laps=stopwatch.laps,splits=laps.map((t,i)=>t-(laps[i-1]||0));
+  const fast=splits.length>1?Math.min(...splits):null,slow=splits.length>1?Math.max(...splits):null;
+  const current=swTotal()-(laps[laps.length-1]||0);
+  const rows=splits.map((split,i)=>`<div class="lapRow ${split===fast?'fast':split===slow?'slow':''}"><span>第 ${i+1} 圈</span><b class="num">${swFormat(split)}</b><small class="num">${swFormat(laps[i])}</small></div>`).reverse();
+  if(stopwatch.running||laps.length)rows.unshift(`<div class="lapRow current"><span>第 ${laps.length+1} 圈</span><b class="num" id="swLapNow">${swFormat(current)}</b><small class="num">進行中</small></div>`);
+  return rows.join('');
+}
+function tickStopwatch(full=false){
+  const clockEl=$('swClock');if(!clockEl)return;
+  const total=swTotal(),[main,cs]=swFormat(total).split('.');
+  clockEl.innerHTML=`${main}<small>.${cs}</small>`;
+  $('swRing').style.strokeDashoffset=(339.3*(1-(total%60000)/60000)).toFixed(1);
+  const lapNow=$('swLapNow');if(lapNow)lapNow.textContent=swFormat(total-(stopwatch.laps[stopwatch.laps.length-1]||0));
+  if(!full)return;
+  $('swState').textContent=stopwatch.running?'計時中':total?'已暫停':'準備開始';
+  $('swToggle').textContent=stopwatch.running?'暫停':total?'繼續':'開始';
+  const second=$('swSecond');second.textContent=stopwatch.running||!total?'計圈':'重設';second.disabled=!stopwatch.running&&!total;
+  $('timerCard').classList.toggle('running',stopwatch.running);
+  $('swLaps').innerHTML=lapRows();
+}
+setInterval(()=>{if(stopwatch.running)tickStopwatch()},47);
 function timerCard(){
+  const mode=toolPrefs.timerMode==='up'?'up':'down';
+  const modeSwitch=segment([['down','倒數計時'],['up','碼表']],mode,'setTimerMode');
+  if(mode==='up')return toolShell('timer','計時器','碼表模式 · 可以計圈',`${modeSwitch}
+    <div class="timerDial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="timerTrack" cx="60" cy="60" r="54"/><circle id="swRing" class="timerRing sw" cx="60" cy="60" r="54"/></svg>
+      <div class="timerReadout"><b id="swClock" class="num swClock">0:00<small>.00</small></b><small id="swState"></small></div></div>
+    <div class="grid"><button class="primary" id="swToggle" onclick="toggleStopwatch()">開始</button><button class="secondary" id="swSecond" onclick="stopwatchSecond()">計圈</button></div>
+    <div class="lapList" id="swLaps"></div>`,'timerCard');
   const presets=[60,90,120,180];
-  return toolShell('timer','組間計時器','選常用時間或自己輸入',`
+  return toolShell('timer','計時器','倒數模式 · 選常用時間或自己輸入',`${modeSwitch}
     <div class="timerDial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="timerTrack" cx="60" cy="60" r="54"/><circle id="timerRing" class="timerRing" cx="60" cy="60" r="54"/></svg>
       <div class="timerReadout"><b id="timerClock" class="num">0:00</b><small id="timerState"></small></div></div>
     <div class="timerAdjust"><button class="small secondary" onclick="adjustTimer(-15)">−15 秒</button><button class="small secondary" onclick="adjustTimer(15)">＋15 秒</button></div>
@@ -1142,7 +1207,6 @@ function timerCard(){
     <div class="timerCustom"><label class="convertField"><input id="timerMin" type="number" inputmode="numeric" min="0" max="99" placeholder="0" aria-label="分鐘"><span>分</span></label><span class="convertSwap">:</span><label class="convertField"><input id="timerSec" type="number" inputmode="numeric" min="0" max="59" placeholder="0" aria-label="秒"><span>秒</span></label><button class="small secondary" onclick="startCustomTimer()">自訂開始</button></div>
     <div class="grid"><button class="primary" id="timerToggle" onclick="toggleTimer()">開始</button><button class="secondary" onclick="resetTimer()">重設</button></div>`,'timerCard');
 }
-
 /* ===== converter & 1RM ===== */
 const LB=.45359237;
 function convertUnit(from,el){
@@ -1210,7 +1274,7 @@ function weeklyCard(){
 /* ===== exercise progress ===== */
 let progressId='';
 function openProgress(id){
-  progressId=id;toolsArrange=false;
+  progressId=id;
   toolPrefs.collapsed=toolPrefs.collapsed.filter(key=>key!=='progress');saveToolPrefs();
   show('tools');requestAnimationFrame(()=>$('progressCard')?.scrollIntoView({block:'start',behavior:'smooth'}));
 }
@@ -1242,7 +1306,7 @@ function progressCard(){
 }
 function tools(){
   const cards={timer:timerCard,convert:converterCard,orm:oneRMCard,weekly:weeklyCard,progress:progressCard};
-  return `<header><div><div class="eyebrow">TOOLS</div><h1>工具</h1></div><button class="small ${toolsArrange?'primary':'secondary'}" onclick="toggleToolsArrange()">${toolsArrange?'完成':'排列'}</button></header>${toolsArrange?'<p class="muted hint">用 ↑ ↓ 調整順序；平常點標題可以收合或展開。</p>':''}<div class="toolList${toolsArrange?' arranging':''}">${toolOrder().map(key=>cards[key]()).join('')}</div>`;
+  return `<header><div><div class="eyebrow">TOOLS</div><h1>工具</h1></div></header><p class="muted hint">點標題收合或展開 · 長按標題拖曳排序</p><div class="toolList" data-sort-kind="tool">${toolOrder().map(key=>cards[key]()).join('')}</div>`;
 }
 
 const PAGE_EYEBROWS={work:'WORKOUT',records:'RECORDS',tools:'TOOLS',settings:'SETTINGS',equipment:'EQUIPMENT',colors:'COLORS',slogans:'SLOGANS',bodyWeight:'BODY WEIGHT',summary:'WORKOUT SUMMARY',edit:'EDIT SET',exerciseEdit:'EDIT EXERCISE',addExerciseSet:'ADD SET'};
@@ -1258,18 +1322,20 @@ function ensureEyebrow(){
 }
 function animateSegments(){
   document.querySelectorAll('.seg[data-seg]').forEach(seg=>{
-    const key=seg.dataset.seg,index=Number(seg.style.getPropertyValue('--index'));
-    const prev=segMemory[key];
-    segMemory[key]=index;
+    const key=seg.dataset.seg,index=Number(seg.style.getPropertyValue('--index')),color=seg.style.getPropertyValue('--thumb-c');
+    const prev=segMemory[key],prevColor=segMemory[key+'#c'];
+    segMemory[key]=index;segMemory[key+'#c']=color;
     if(prev==null||prev===index||index<0)return;
     seg.classList.add('segNoAnim');
     seg.style.setProperty('--index',prev);
+    if(color&&prevColor)seg.style.setProperty('--thumb-c',prevColor);
     seg.offsetWidth;
     seg.classList.remove('segNoAnim');
     seg.style.setProperty('--index',index);
+    if(color)seg.style.setProperty('--thumb-c',color);
   });
 }
-function segment(values,current,fn){return `<div class="seg" data-seg="${esc(fn)}" style="--count:${values.length};--index:${values.findIndex(([v])=>v===current)}"><span class="segThumb" aria-hidden="true"></span>${values.map(([v,n])=>`<button class="${v===current?'active':''}" data-value="${esc(v)}" onclick="${fn}(this.dataset.value)">${esc(n)}</button>`).join('')}</div>`}
+function segment(values,current,fn,colorOf=null){const thumb=colorOf?`;--thumb-c:${colorOf(current)}`:'';return `<div class="seg${colorOf?' colored':''}" data-seg="${esc(fn)}" style="--count:${values.length};--index:${values.findIndex(([v])=>v===current)}${thumb}"><span class="segThumb" aria-hidden="true"></span>${values.map(([v,n])=>`<button class="${v===current?'active':''}" data-value="${esc(v)}"${colorOf?` style="--c:${colorOf(v)}"`:''} onclick="${fn}(this.dataset.value)">${esc(n)}</button>`).join('')}</div>`}
 function field(label,content){return `<div><label>${label}</label>${content}</div>`}
 function weightConversion(e){
   const total=num(e.base)+num(e.load);
@@ -1671,7 +1737,7 @@ function setLine(row){
   const quality=entries.map((entry,i)=>(entries.length>1?`階段 ${i+1} `:'')+movementQuality(entry,true));
   return [loads,counts,...quality].join('｜');
 }
-function editor(d){return `${d.entries[0]?.cardio?'':segment(TYPES.map(x=>[x,x]),d.type,'typeChange')}${d.entries.map((e,i)=>entryHTML(e,i,d)).join('')}${['超級組','遞減組'].includes(d.type)?`<button class="secondary" onclick="addEntry()">＋ ${d.type==='超級組'?'新增動作':'新增降重階段'}</button>`:''}${err?`<p class="error">${esc(err)}</p>`:''}`}
+function editor(d){return `${d.entries[0]?.cardio?'':segment(TYPES.map(x=>[x,x]),d.type,'typeChange',type=>preferredColor('types',type))}${d.entries.map((e,i)=>entryHTML(e,i,d)).join('')}${['超級組','遞減組'].includes(d.type)?`<button class="secondary" onclick="addEntry()">＋ ${d.type==='超級組'?'新增動作':'新增降重階段'}</button>`:''}${err?`<p class="error">${esc(err)}</p>`:''}`}
 function dispDate(iso,withYear=false){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')))return String(iso??'');
   const [y,m,d]=iso.split('-').map(Number);
@@ -1720,7 +1786,7 @@ function homeSessionCards(ss){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.54，重新載入 App">V0.9.54 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.55，重新載入 App">V0.9.55 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1848,6 +1914,7 @@ function reorderItems(items,from,to){
 }
 function reorderWorkout(kind,from,to,movementId){
   if(from===to)return;
+  if(kind==='tool'){const order=toolOrder();order.splice(to,0,order.splice(from,1)[0]);toolPrefs.order=order;saveToolPrefs();render();return}
   const session=kind==='exercise'?workSession():exerciseEditSession();
   if(!session)return;
   const blocks=workoutBlocks(session);
@@ -2853,7 +2920,7 @@ const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4
 function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();let views={home,setup,work,records,history,settings,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer()}
+nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true)}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
@@ -2888,10 +2955,12 @@ app.addEventListener('keydown',event=>{
 let drag=null,ignoreDragClickUntil=0;
 function beginDrag(target,x,y,touchId=null){
   ignoreDragClickUntil=0;
-  if(drag||target.closest('button,input,select,textarea,a,summary'))return;
+  const control=target.closest('button,input,select,textarea,a,summary');
+  if(drag||control&&!control.matches('summary.toolHead'))return;
   const item=target.closest('[data-sort-item]');
   const list=item?.parentElement;
   if(!list?.dataset.sortKind)return;
+  if(list.dataset.sortKind==='tool'&&!target.closest('.toolHead'))return;
   const items=[...list.children];
   const from=items.indexOf(item);
   if(from<0||items.length<2)return;
