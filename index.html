@@ -708,7 +708,8 @@ header.modeHeader{display:block}
 .overviewStats.withTime>div:first-child{padding-inline-start:2px}
 .overviewStats.withTime b{font-size:21px}
 .liveClock{font-variant-numeric:tabular-nums}
-.activeBtns{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:14px}
+.activeBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.activeBtns>button{min-height:52px!important;height:52px;border-radius:15px!important;font-size:16.5px!important;font-weight:700!important;padding:0!important}
 .activeWorkout .activeBtns button.activeGo:not(:disabled){margin-top:0}
 .activeEnd{min-height:52px;border-radius:15px;background:rgba(255,255,255,.08)!important;color:var(--txt);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
 .noActive{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px!important;text-align:center}
@@ -1622,7 +1623,7 @@ function formRedo(){trackFormHist();if(!formHist.future.length)return;formHist.p
 let formHistTimer=0;
 document.getElementById('app').addEventListener('input',()=>{if(!FORM_TABS.includes(tab))return;clearTimeout(formHistTimer);formHistTimer=setTimeout(trackFormHist,500)});
 document.getElementById('app').addEventListener('change',()=>{if(FORM_TABS.includes(tab))setTimeout(trackFormHist)});
-function trackEditSession(){if(tab!==undoLastTab)formHist.tab='';if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
+function trackEditSession(){if(tab!==undoLastTab){formHist.tab='';if(tab==='work'&&!historyWork&&db.active)liveCheckpoint={id:db.active.id,...workoutEditCheckpoint(db.active)}}if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
 function pendingDeletion(undo){
   const sessionId=tab==='summary'?summaryId:tab==='work'?workSession()?.id:tab==='exerciseEdit'?exerciseEditContext?.sessionId:null;
   if(!sessionId)return;
@@ -2010,7 +2011,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.69，重新載入 App">V0.9.69 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.70，重新載入 App">V0.9.70 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2381,7 +2382,7 @@ function openEntryForm(){
   entryFormOpen=true;
   details.scrollIntoView({block:'start'});
 }
-function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();const dirty=workDirty();return `<div class="modeBar isEdit" style="--gym:${esc(preferredColor('gyms',a.gym))}">${modeSwitch('edit')}<div class="headTools" id="headTools"><button type="button" class="iconButton saveBtn ${dirty?'dirty':''}" aria-label="${dirty?'儲存（有未儲存的變更）':'儲存'}" title="儲存" onclick="saveWork()">${ICON.save}</button>${historyWork?`<button type="button" class="iconButton" aria-label="取消變更" title="取消" onclick="cancelHistoryWork()">${ICON.cancel}</button>`:''}<button type="button" class="iconButton danger" aria-label="刪除整次訓練" title="刪除" onclick="deleteWork()">${ICON.trash}</button></div></div><header class="modeHeader"><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(a.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',a.gym))}">${esc(a.gym)}</span>${historyWork?'':'<span class="liveDot">進行中</span>'}</p></div></header><dialog id="modeDialog" class="actionDialog" aria-labelledby="modeDialogTitle"><h2 id="modeDialogTitle">還沒儲存</h2><p class="muted">這次的變更還沒儲存，要先儲存再切到預覽嗎？</p><div class="stack"><button class="primary" onclick="this.closest('dialog').close();saveWork(true)">儲存並預覽</button><button class="danger" onclick="this.closest('dialog').close();discardAndPreview()">不儲存，放棄變更</button><form method="dialog"><button class="secondary">繼續編輯</button></form></div></dialog>${a.sets.length?'<h2 class="sectionTitle">總覽</h2>'+summaryOverview(a,partStats(a,group(a))).replace('class="panel summaryOverview"','class="panel summaryOverview workOverview"'):''}<details id="entryForm" class="panel entryDisclosure entrySheet" ${entryFormOpen||!a.sets.length?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary hidden><span>下一組</span></summary><div class="entrySheetHead"><h2>下一組</h2>${a.sets.length?'<button type="button" class="small" onclick="closeEntryForm()">收起</button>':''}</div><div class="field">${workoutExerciseFields(s)}</div>
+function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();const dirty=workDirty();return `<div class="modeBar isEdit" style="--gym:${esc(preferredColor('gyms',a.gym))}">${modeSwitch('edit')}<div class="headTools" id="headTools"><button type="button" class="iconButton saveBtn ${dirty?'dirty':''}" aria-label="${dirty?'儲存（有未儲存的變更）':'儲存'}" title="儲存" onclick="saveWork()">${ICON.save}</button><button type="button" class="iconButton" aria-label="取消變更" title="取消" onclick="cancelWork()">${ICON.cancel}</button><button type="button" class="iconButton danger" aria-label="刪除整次訓練" title="刪除" onclick="deleteWork()">${ICON.trash}</button></div></div><header class="modeHeader"><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(a.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',a.gym))}">${esc(a.gym)}</span>${historyWork?'':'<span class="liveDot">進行中</span>'}</p></div></header><dialog id="modeDialog" class="actionDialog" aria-labelledby="modeDialogTitle"><h2 id="modeDialogTitle">還沒儲存</h2><p class="muted">這次的變更還沒儲存，要先儲存再切到預覽嗎？</p><div class="stack"><button class="primary" onclick="this.closest('dialog').close();saveWork(true)">儲存並預覽</button><button class="danger" onclick="this.closest('dialog').close();discardAndPreview()">不儲存，放棄變更</button><form method="dialog"><button class="secondary">繼續編輯</button></form></div></dialog>${a.sets.length?'<h2 class="sectionTitle">總覽</h2>'+summaryOverview(a,partStats(a,group(a))).replace('class="panel summaryOverview"','class="panel summaryOverview workOverview"'):''}<details id="entryForm" class="panel entryDisclosure entrySheet" ${entryFormOpen||!a.sets.length?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary hidden><span>下一組</span></summary><div class="entrySheetHead"><h2>下一組</h2>${a.sets.length?'<button type="button" class="small" onclick="closeEntryForm()">收起</button>':''}</div><div class="field">${workoutExerciseFields(s)}</div>
 ${s.exercise?`${editor(d)}<div class="field"><button class="primary" onclick="saveSet()">${d.entries[0]?.cardio?'儲存有氧':'儲存這一組'}</button></div>`:`<p class="muted">${s.pendingFamily?'請先選擇器材／變體。':'此部位尚無器材。'}</p>`}</details>${recordBlocks(a)}${historyWork?'':a.sets.length?'<button class="primary" onclick="finish()">結束訓練</button>':'<button class="secondary" onclick="discardEmpty()">取消訓練</button>'}`}
 function group(s,indices=null){
   const groups=new Map();
@@ -2672,26 +2673,35 @@ function toEdit(){
   const session=currentSummary();if(!session)return;
   withModeAnim('animEdit',()=>session===db.active?show('work'):reopen());
 }
+let liveCheckpoint=null;
+function workContext(){return historyWork||(db.active&&liveCheckpoint?.id===db.active.id?liveCheckpoint:null)}
 function workDirty(){
-  if(!historyWork)return false;
-  const session=workSession();if(!session)return false;
-  return !sameRecord(workoutState(session),historyWork.baseline)||!sameRecord((db.deletionHistory||[]).filter(item=>item.sessionId===session.id),historyWork.journal);
+  const ctx=workContext(),session=workSession();if(!ctx||!session)return false;
+  return !sameRecord(workoutState(session),ctx.baseline)||!sameRecord((db.deletionHistory||[]).filter(item=>item.sessionId===session.id),ctx.journal);
+}
+function cancelWork(){
+  if(historyWork){cancelHistoryWork();return}
+  const session=workSession();if(!session)return;
+  if(workDirty()){if(!confirm('放棄上次儲存後的變更？'))return;if(!discardWorkoutEdits(session,liveCheckpoint,'',false,false))return;toast('已取消變更')}
+  withModeAnim('animPreview',()=>displaySummary(session.id,{view:'work'}));
 }
 function toPreview(){
   const session=workSession();if(!session)return;
-  if(!historyWork){withModeAnim('animPreview',()=>displaySummary(session.id,{view:'work'}));return}
   if(workDirty()){$('modeDialog').showModal();return}
+  if(!historyWork){withModeAnim('animPreview',()=>displaySummary(session.id,{view:'work'}));return}
   withModeAnim('animPreview',()=>closeHistoryWork());
 }
 function saveWork(thenPreview=false){
   const session=workSession();if(!session)return;
   if(historyWork)Object.assign(historyWork,workoutEditCheckpoint(session));
+  else if(liveCheckpoint?.id===session.id)Object.assign(liveCheckpoint,workoutEditCheckpoint(session));
   if(!persist()){alert(err);return}
   toast('已儲存');
   if(!thenPreview)render();
   if(thenPreview)withModeAnim('animPreview',()=>historyWork?closeHistoryWork():displaySummary(session.id,{view:'work'}));
 }
 function discardAndPreview(){
+  if(!historyWork){const session=workSession();if(session&&liveCheckpoint&&discardWorkoutEdits(session,liveCheckpoint,'',false,false))withModeAnim('animPreview',()=>displaySummary(session.id,{view:'work'}));return}
   const context=historyWork;if(!context)return;
   if(!discardWorkoutEdits(workSession(),context,'',false,false))return;
   historyWork=null;
