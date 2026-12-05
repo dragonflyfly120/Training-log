@@ -329,6 +329,52 @@ input:disabled,select:disabled,.lockedSpec{opacity:.38!important;color:var(--mut
 .partLegend i{font-style:normal;color:var(--faint);margin:0 5px}
 .grid.three label{overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.seg>.segThumb{transition:none}}
+/* ---- pass 5: motion, home cards, wordmark ---- */
+.wordmark{font-size:31px;font-weight:800;letter-spacing:-.035em;line-height:1.05;white-space:nowrap}
+.wordmark .wordmarkLight{font-weight:300;letter-spacing:-.02em;color:color-mix(in srgb,var(--accent) 78%,#fff)}
+header>div>.eyebrow{min-height:16px}
+header{min-height:64px}
+/* details */
+details>summary{transition:color .2s var(--ease)}
+.arrow,.entryDisclosure>summary span:last-child{display:inline-block;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+details.closing .arrow,details.closing.entryDisclosure>summary span:last-child{transform:none!important}
+/* menus */
+@keyframes menuIn{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
+.exerciseMenuOptions:not([hidden]){animation:menuIn .18s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+@keyframes dialogIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.actionDialog[open]{animation:dialogIn .24s cubic-bezier(.2,.8,.2,1)}
+/* save feedback */
+@keyframes rowFlash{0%{background:color-mix(in srgb,var(--accent) 26%,transparent)}100%{background:transparent}}
+@keyframes rowIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+tr.justSaved>td{animation:rowFlash 1.4s ease-out both}
+tr.justSaved{animation:rowIn .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardPulse{0%{transform:scale(.985)}50%{transform:scale(1.006)}100%{transform:none}}
+.recordBlock.cardPulse{animation:cardPulse .45s cubic-bezier(.2,.8,.2,1)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:99;display:flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;background:rgba(40,40,46,.86);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 .5px 0 rgba(255,255,255,.12);color:var(--txt);font-size:14px;font-weight:600;transform:translateX(-50%);animation:toastIn .32s cubic-bezier(.3,1.3,.5,1) both}
+.toast svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.toast.out{animation:toastOut .3s ease-in both}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-14px) scale(.9)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,-10px) scale(.95)}}
+/* home recent cards */
+.homeCard{display:block;width:100%;text-align:left;margin:0 0 12px;padding:16px 18px 14px;border-radius:20px;font-weight:400;min-height:0;color:var(--txt);background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--gym-text,#888) 9%,transparent),transparent 55%),linear-gradient(180deg,#1a1a1e,#141417)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.08),0 1px 0 rgba(0,0,0,.4)}
+.homeCard>span{display:flex}
+.homeCardHead{align-items:flex-start;justify-content:space-between}
+.homeCardDate{display:flex;align-items:baseline;gap:8px}
+.homeCardDate b{font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.homeCardDate small{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.homeCardWhen{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:500;padding-top:4px}
+.homeCardWhen i{font-style:normal;font-size:18px;color:var(--faint);line-height:1}
+.homeCardMeta{gap:0;margin:8px 0 12px;font-size:12.5px;color:var(--muted);font-weight:500}
+.homeCardMeta>span+span::before{content:"·";margin:0 7px;color:var(--faint)}
+.homeCardGym{color:var(--gym-text,var(--txt));font-weight:600}
+.homeCardRows{flex-direction:column;gap:9px;padding-top:12px;border-top:.5px solid var(--line)}
+.homeCardRow{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:baseline}
+.homeCardPart{font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--part-text,var(--muted))}
+.homeCardNames{display:flex;flex-direction:column;gap:3px;min-width:0}
+.homeCardNames>span{font-size:14.5px;font-weight:450;color:rgba(245,245,247,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.005em}
+.homeCardNames .nameGrip{font-size:12.5px;color:var(--muted);opacity:1;margin-left:2px}
+.homeCard:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){.toast,.toast.out,tr.justSaved,tr.justSaved>td,.recordBlock.cardPulse,.exerciseMenuOptions:not([hidden]),.actionDialog[open]{animation:none}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
@@ -712,7 +758,60 @@ function chooseSuperFamily(i,key){
   persist();
   render();
 }
-let segMemory={};
+let segMemory={},justSaved=null;
+function celebrateSave(){
+  const id=justSaved;justSaved=null;
+  const row=id&&document.querySelector(`tr[data-set-id="${CSS.escape(id)}"]`);
+  const card=row?.closest('.recordBlock');
+  if(row){row.classList.add('justSaved');card?.classList.add('cardPulse');row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  else document.getElementById('records')?.scrollIntoView({block:'start'});
+  navigator.vibrate?.(12);
+  toast('已儲存這一組');
+}
+function toast(text){
+  document.querySelector('.toast')?.remove();
+  const el=document.createElement('div');
+  el.className='toast';el.setAttribute('role','status');
+  el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(text)}`;
+  document.body.appendChild(el);
+  setTimeout(()=>el.classList.add('out'),1500);
+  setTimeout(()=>el.remove(),1900);
+}
+/* animated <details> open/close */
+function animateDetails(event){
+  if(event.defaultPrevented)return;
+  const summary=event.target.closest('summary');
+  const details=summary?.parentElement;
+  if(!(details instanceof HTMLDetailsElement)||event.target.closest('button,a,input,select')&&event.target.closest('button,a,input,select')!==summary)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  event.preventDefault();
+  details._anim?.cancel();
+  const opening=!details.open||details.classList.contains('closing');
+  const start=details.getBoundingClientRect().height;
+  details.classList.remove('closing');
+  details.open=true;
+  const full=details.getBoundingClientRect().height;
+  details.style.overflow='hidden';
+  let end=full;
+  if(!opening){
+    details.open=false;end=details.getBoundingClientRect().height;details.open=true;details.classList.add('closing');
+  }
+  const anim=details.animate({height:[start+'px',end+'px']},{duration:opening?300:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+  details._anim=anim;
+  anim.onfinish=()=>{details._anim=null;details.style.overflow='';details.classList.remove('closing');if(!opening)details.open=false};
+  anim.oncancel=()=>{details.style.overflow=''};
+}
+const PAGE_EYEBROWS={work:'WORKOUT',records:'RECORDS',settings:'SETTINGS',equipment:'EQUIPMENT',colors:'COLORS',slogans:'SLOGANS',bodyWeight:'BODY WEIGHT',summary:'WORKOUT SUMMARY',edit:'EDIT SET',exerciseEdit:'EDIT EXERCISE',addExerciseSet:'ADD SET'};
+function ensureEyebrow(){
+  const header=document.querySelector('#app>header'),h1=header?.querySelector('h1');
+  if(!h1||header.querySelector('.eyebrow'))return;
+  const label=tab==='work'&&historyWork?'EDIT WORKOUT':PAGE_EYEBROWS[tab];
+  if(!label)return;
+  let wrap=h1.parentElement;
+  if(wrap===header){wrap=document.createElement('div');header.insertBefore(wrap,h1);wrap.appendChild(h1)}
+  const eyebrow=document.createElement('div');eyebrow.className='eyebrow';eyebrow.textContent=label;
+  wrap.insertBefore(eyebrow,h1);
+}
 function animateSegments(){
   document.querySelectorAll('.seg[data-seg]').forEach(seg=>{
     const key=seg.dataset.seg,index=Number(seg.style.getPropertyValue('--index'));
@@ -769,7 +868,7 @@ if(exerciseEditContext&&editReturn==='exerciseEdit'){
   const block=workoutBlocks(a).find(g=>g.sets.has(a.sets.findIndex(set=>set.id===updated.id)));
   if(block){exerciseEditContext.exerciseId=block.id;exerciseEditContext.name=block.name;exerciseEditContext.part=block.part}
 }
-leaveEdit();return}let a=workSession();if(!a)return;let record={id:uid(),type:d.type,entries:clone(d.entries).map(e=>({...e,name:lib(e.exercise)?.name||e.name,part:lib(e.exercise)?.part||e.part}))};if(!recordWorkoutChange(a,[...a.sets,record]))return;setWorkDraft({type:d.type,entries:d.entries.map(e=>e.cardio?{...e,minutes:''}:({...e,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:''}))});entryFormOpen=false;persist();render();document.getElementById('records')?.scrollIntoView({block:'start'});}
+leaveEdit();return}let a=workSession();if(!a)return;let record={id:uid(),type:d.type,entries:clone(d.entries).map(e=>({...e,name:lib(e.exercise)?.name||e.name,part:lib(e.exercise)?.part||e.part}))};if(!recordWorkoutChange(a,[...a.sets,record]))return;setWorkDraft({type:d.type,entries:d.entries.map(e=>e.cardio?{...e,minutes:''}:({...e,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:''}))});entryFormOpen=false;justSaved=record.id;persist();render();celebrateSave();}
 function editingSession(){return db.active?.id===editSessionId?db.active:db.sessions.find(s=>s.id===editSessionId)}
 function editSet(id,sessionId){let a=sessionId?findWorkout(sessionId):workSession(),s=a?.sets.find(x=>x.id===id);if(!s)return;editReturn=tab;editSessionId=a.id;editGym=a.gym;editId=id;editBuffer=clone(s);tab='edit';err='';render();window.scrollTo(0,0)}
 function leaveEdit(){let target=editReturn,id=editSessionId;editBuffer=null;editId=null;editGym=null;editSessionId=null;err='';if(target==='summary'){summaryId=id;tab='summary';render();window.scrollTo(0,0)}else if(target==='exerciseEdit'){show('exerciseEdit')}else{show('work');document.getElementById('records')?.scrollIntoView({block:'start'})}}
@@ -1137,9 +1236,26 @@ function recentWorkouts(){
   const recent=[...db.sessions].reverse().filter(session=>session.sets.length&&session.date<=today())
     .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   if(!recent.length)return '';
-  return `<section><h2>最近訓練</h2>${sessionCards(recent,'home')}</section>`;
+  return `<section><h2>最近訓練</h2>${homeSessionCards(recent)}</section>`;
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="chrome">Dragonfy Training</h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.51，重新載入 App">V0.9.51 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function relativeDay(iso){
+  const diff=Math.round((new Date(today()+'T00:00')-new Date(iso+'T00:00'))/86400000);
+  return diff<=0?'今天':diff===1?'昨天':diff<7?`${diff} 天前`:diff<14?'上週':`${Math.floor(diff/7)} 週前`;
+}
+function homeSessionCards(ss){
+  return ss.map(session=>{
+    const parts=partsFor(session),seen=new Set();
+    const movements=workoutBlocks(session).flatMap(block=>block.members).filter(entry=>!seen.has(entry.name)&&seen.add(entry.name));
+    const rows=parts.map(part=>({part,names:movements.filter(entry=>entry.part===part).map(entry=>entry.name)})).filter(row=>row.names.length);
+    const [y,m,d]=session.date.split('-').map(Number),weekday='日一二三四五六'[new Date(y,m-1,d).getDay()];
+    return `<button class="homeCard" data-id="${esc(session.id)}"${colorStyle('gyms',session.gym,'gym')} onclick="openSummary(this.dataset.id,'home')">
+      <span class="homeCardHead"><span class="homeCardDate"><b>${m}/${d}</b><small>${y} · 週${weekday}</small></span><span class="homeCardWhen">${relativeDay(session.date)}<i aria-hidden="true">›</i></span></span>
+      <span class="homeCardMeta"><span class="homeCardGym">${esc(session.gym)}</span><span>${group(session).length} 個動作</span><span>${session.sets.length} 組</span></span>
+      <span class="homeCardRows">${rows.map(row=>`<span class="homeCardRow" data-part="${esc(row.part)}"${colorStyle('parts',row.part,'part')}><span class="homeCardPart">${esc(row.part)}</span><span class="homeCardNames">${row.names.map(name=>`<span>${nameHTML(name)}</span>`).join('')}</span></span>`).join('')}</span>
+    </button>`;
+  }).join('');
+}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.52，重新載入 App">V0.9.52 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1435,7 +1551,7 @@ function tableFor(g,s,sessionId,editable=false){
     const metrics=qualityLines(r.entries).map(line=>`<small>${esc(line)}</small>`).join('');
     const strengthCells=e.cardio?'<td></td><td></td>':`<td>${esc(loadSequence(r.entries,true))}${kgSequence(r.entries)?`<small class="kgNote">${esc(kgSequence(r.entries))}</small>`:''}${basis?`<small class="rowBasis">${esc(basis)} +</small>`:''}</td><td class="repCell"><span class="repSequence">${esc(r.entries.map(reps).join(' → '))}</span>${metrics}</td>`;
     const cardioCells=e.cardio?cardioValues(e).map(value=>`<td>${esc(value)}</td>`).join(''):'<td></td><td></td><td></td>';
-    return `<tr ${editable&&rows.length>1?'data-sort-item tabindex="0"':''}><td><b>${r.number}</b>${e.cardio?'':`<small class="setType" data-type="${esc(r.type)}"${colorStyle('types',r.type,'type')}>${esc(r.type.replace('組',''))}</small>`}</td>${hasStrength?strengthCells:''}${hasCardio?cardioCells:''}${editable?`<td class="setActionCell"><div class="setActions"><button class="small editBtn setIcon" aria-label="修改 ${esc(setNumberLabel(r))}" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="editSet(this.dataset.id,this.dataset.session)">${SET_EDIT_ICON}</button><button class="small editBtn setIcon secondary danger" aria-label="刪除 ${esc(setNumberLabel(r))}" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="deleteSet(this.dataset.id,this.dataset.session)">${SET_TRASH_ICON}</button></div></td>`:''}</tr>`;
+    return `<tr data-set-id="${esc(set?.id||'')}" ${editable&&rows.length>1?'data-sort-item tabindex="0"':''}><td><b>${r.number}</b>${e.cardio?'':`<small class="setType" data-type="${esc(r.type)}"${colorStyle('types',r.type,'type')}>${esc(r.type.replace('組',''))}</small>`}</td>${hasStrength?strengthCells:''}${hasCardio?cardioCells:''}${editable?`<td class="setActionCell"><div class="setActions"><button class="small editBtn setIcon" aria-label="修改 ${esc(setNumberLabel(r))}" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="editSet(this.dataset.id,this.dataset.session)">${SET_EDIT_ICON}</button><button class="small editBtn setIcon secondary danger" aria-label="刪除 ${esc(setNumberLabel(r))}" data-id="${esc(set.id)}" data-session="${esc(sessionId||'')}" onclick="deleteSet(this.dataset.id,this.dataset.session)">${SET_TRASH_ICON}</button></div></td>`:''}</tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function blockTable(block,session){
@@ -2129,7 +2245,7 @@ const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4
 function render(){cancelDrag();closeExerciseMenu();applyTheme();let views={home,setup,work,records,history,settings,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 const activeNav=tabSection(tab)||(tab==='summary'?'home':['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();animateSegments()}
+nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments()}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
@@ -2151,6 +2267,7 @@ function toggleExerciseMenu(event){
   options.hidden=false;
   options.querySelector('button').focus();
 }
+app.addEventListener('click',animateDetails);
 app.addEventListener('click',event=>{
   if(openExerciseMenu&&!openExerciseMenu.contains(event.target))closeExerciseMenu();
 },true);
