@@ -211,6 +211,20 @@ header>button.small{flex:none;white-space:nowrap}
 .calendar .calDay{background:transparent!important}
 .calendar .calDay.hasWorkout{background:var(--gym-cell-bg,var(--surface))!important}
 .weightCalendar .calDay.hasWeight{background:color-mix(in srgb,var(--accent) 14%,transparent)!important}
+.lastTime{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:-2px 0 12px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:13.5px;color:var(--txt);font-variant-numeric:tabular-nums}
+.lastTime span{color:var(--accent);font-weight:600;font-size:12px;letter-spacing:.02em;width:100%}
+.lastTime b{font-weight:650}
+.lastTime i{font-style:normal;color:var(--faint)}
+.prBadge{display:inline-grid;place-items:center;min-width:34px;height:22px;padding:0 7px;border-radius:999px;background:linear-gradient(135deg,#ffd76a,#ffb340);color:#2a1a00;font-size:11px;font-weight:800;letter-spacing:.06em;margin-inline-end:6px;box-shadow:0 2px 10px -2px rgba(255,190,70,.5)}
+.progressChart{margin-top:16px;padding-top:12px;border-top:.5px solid var(--line);position:relative}
+.progressChart svg{display:block;width:100%;height:96px;margin-top:6px;overflow:visible}
+.progressPlot{position:relative;height:96px;margin-top:8px}.progressPlot svg{margin:0}
+.progressDots{position:absolute;inset:0;pointer-events:none}
+.progressDots span{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--panel);border:1.5px solid var(--accent)}
+.progressDots span.best{background:#ffc24d;border-color:#ffc24d}
+.progressDots span.current{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.progressDates{margin-top:6px}
+.progressDates small{font-size:11px;color:var(--faint)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
@@ -620,7 +634,7 @@ function entryHTML(e,i,d){
   const locked=lockedSpec(e)?' disabled class="lockedSpec"':'';
   const baseLocked=locked||(zeroBaseLocked(e)?' disabled class="lockedSpec"':'');
   const modeLocked=locked||(entryWeightModeLock(e)?' disabled class="lockedSpec"':'');
-  return `<div class="panel"><div class="row between"><h3>${d.type==='遞減組'?`重量階段 ${i+1}`:d.type==='超級組'?`動作 ${i+1}`:esc(lib(e.exercise)?.name||e.name||'請選動作')}</h3>${d.entries.length>2?`<button class="small danger" onclick="removeEntry(${i})">移除</button>`:''}</div>${d.type==='超級組'?superExerciseFields(e,i):''}<div class="field grid">${field('重量模式',`<select${modeLocked} onchange="changeEntry(${i},'mode',this.value)">${options([['total','總重量'],['side','單邊重量']],e.mode)}</select>`)}${field('單位',`<select${locked} onchange="changeEntry(${i},'unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}</div><div class="grid three">${['base','load'].map((k,j)=>field(j?(e.mode==='side'?'額外負重（每側）':'額外負重'):'初始重量',`<input type="number" min="0" step="any" inputmode="decimal" value="${esc(e[k])}"${k==='base'?baseLocked:''} oninput="setNumber(${i},'${k}',this)">`)).join('')}${field(e.mode==='side'?'單邊總重':'總重',`<div id="weight-${i}" class="weightConversion" style="font-size:16px;font-weight:700;line-height:1.4;padding-top:4px">${weightConversion(e)}</div>`)}</div>${locked?'<small>器材規格已鎖定，可調整額外負重。</small>':baseLocked?'<small>初始重量固定為 0。</small>':''}<div class="rule"></div>${repFields(i,e)}<small>自主＝標準完成；捕手／代償分開填；RIR 不計入完成次數。</small><details><summary>更多紀錄（選填）</summary><div class="grid field">${field('第幾下力竭',`<input type="number" min="1" step="1" value="${esc(e.failure)}" oninput="setNumber(${i},'failure',this)">`)}${field('第幾下開始變形',`<input type="number" min="1" step="1" value="${esc(e.form)}" oninput="setNumber(${i},'form',this)">`)}</div>${field('備註',`<textarea rows="2" oninput="changeEntry(${i},'note',this.value)">${esc(e.note)}</textarea>`)}</details></div>`}
+  return `<div class="panel"><div class="row between"><h3>${d.type==='遞減組'?`重量階段 ${i+1}`:d.type==='超級組'?`動作 ${i+1}`:esc(lib(e.exercise)?.name||e.name||'請選動作')}</h3>${d.entries.length>2?`<button class="small danger" onclick="removeEntry(${i})">移除</button>`:''}</div>${e.exercise&&(d.type!=='遞減組'||i===0)?lastPerformance(e.exercise):''}${d.type==='超級組'?superExerciseFields(e,i):''}<div class="field grid">${field('重量模式',`<select${modeLocked} onchange="changeEntry(${i},'mode',this.value)">${options([['total','總重量'],['side','單邊重量']],e.mode)}</select>`)}${field('單位',`<select${locked} onchange="changeEntry(${i},'unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}</div><div class="grid three">${['base','load'].map((k,j)=>field(j?(e.mode==='side'?'額外負重（每側）':'額外負重'):'初始重量',`<input type="number" min="0" step="any" inputmode="decimal" value="${esc(e[k])}"${k==='base'?baseLocked:''} oninput="setNumber(${i},'${k}',this)">`)).join('')}${field(e.mode==='side'?'單邊總重':'總重',`<div id="weight-${i}" class="weightConversion" style="font-size:16px;font-weight:700;line-height:1.4;padding-top:4px">${weightConversion(e)}</div>`)}</div>${locked?'<small>器材規格已鎖定，可調整額外負重。</small>':baseLocked?'<small>初始重量固定為 0。</small>':''}<div class="rule"></div>${repFields(i,e)}<small>自主＝標準完成；捕手／代償分開填；RIR 不計入完成次數。</small><details><summary>更多紀錄（選填）</summary><div class="grid field">${field('第幾下力竭',`<input type="number" min="1" step="1" value="${esc(e.failure)}" oninput="setNumber(${i},'failure',this)">`)}${field('第幾下開始變形',`<input type="number" min="1" step="1" value="${esc(e.form)}" oninput="setNumber(${i},'form',this)">`)}</div>${field('備註',`<textarea rows="2" oninput="changeEntry(${i},'note',this.value)">${esc(e.note)}</textarea>`)}</details></div>`}
 function validate(d){if(d.entries.some(e=>!lib(e.exercise)&&!((tab==='edit'||tab==='addExerciseSet')&&e.exercise&&e.name)))return '請選擇每個動作。';if(d.type==='超級組'&&new Set(d.entries.map(e=>e.exercise)).size!==d.entries.length)return '超級組請選擇不同動作。';for(let e of d.entries){if(e.cardio){
   if(d.entries.length!==1||d.type!=='正式組')return '請分開記錄有氧。';
   if(!Number.isFinite(Number(e.minutes))||num(e.minutes)<=0)return '請填大於 0 的時間。';
@@ -835,6 +849,59 @@ function cardioValues(e){
   const levels=hasCardioLevels(e)||!e.speedUnit;
   return [levels?`${fmt(e.speedLevel)} 段`:`${fmt(e.speed)} ${e.speedUnit}`,levels?`${fmt(e.inclineLevel)} 段`:`${fmt(e.incline)}%`,`${fmt(e.minutes)} 分鐘`];
 }
+// ---- Progress helpers: last time, PR, progress chart ----
+function entryKg(e){const total=num(e.base)+num(e.load);return e.unit==='lbs'?total*.45359237:total}
+function exerciseHistory(id){
+  return db.sessions.filter(session=>session.sets.length)
+    .map((session,order)=>({session,order,entries:session.sets.flatMap(set=>set.entries.filter(e=>e.exercise===id&&!e.cardio))}))
+    .filter(item=>item.entries.length)
+    .sort((a,b)=>a.session.date.localeCompare(b.session.date)||a.order-b.order);
+}
+function bestKg(entries){
+  const done=entries.filter(e=>reps(e)>0);
+  return done.length?Math.max(...done.map(entryKg)):null;
+}
+function lastPerformance(id){
+  const current=workSession();
+  const list=exerciseHistory(id).filter(item=>item.session.id!==current?.id&&(!current||item.session.date<=current.date));
+  const last=list[list.length-1];
+  if(!last)return '';
+  const groups=new Map();
+  for(const e of last.entries){
+    const key=`${fmt(num(e.load))} ${e.unit}${e.mode==='side'?'/側':''}`;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(fmt(reps(e)));
+  }
+  return `<div class="lastTime"><span>上次 ${esc(dispDate(last.session.date))}</span>${[...groups].map(([weight,list])=>`<b>${esc(weight)}</b> × ${esc(list.join(', '))}`).join('<i>·</i>')}</div>`;
+}
+function isWeightPR(id,session){
+  const history=exerciseHistory(id);
+  const index=history.findIndex(item=>item.session.id===session.id);
+  if(index<1)return false;
+  const now=bestKg(history[index].entries);
+  const before=history.slice(0,index).map(item=>bestKg(item.entries)).filter(value=>value!=null);
+  return now!=null&&before.length>0&&now>Math.max(...before)+1e-9;
+}
+function progressChart(id,session){
+  const history=exerciseHistory(id).filter(item=>item.session.date<=session.date);
+  const points=history.map(item=>({date:item.session.date,kg:bestKg(item.entries),current:item.session.id===session.id})).filter(point=>point.kg!=null).slice(-12);
+  if(points.length<2)return '';
+  const W=300,H=96,left=6,right=6,top=14,bottom=8;
+  const values=points.map(point=>point.kg),min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+  const x=i=>left+i*(W-left-right)/(points.length-1);
+  const y=v=>top+(1-(v-min)/span)*(H-top-bottom);
+  const line=points.map((point,i)=>`${x(i).toFixed(1)},${y(point.kg).toFixed(1)}`).join(' ');
+  const best=values.indexOf(max);
+  const round=v=>Math.round(v*10)/10;
+  return `<div class="progressChart"><div class="row between"><small>最大重量趨勢（kg）</small><small>最高 ${round(max)} kg</small></div>
+    <div class="progressPlot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="最大重量趨勢">
+      <defs><linearGradient id="pg-${esc(id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="${x(0).toFixed(1)},${H} ${line} ${x(points.length-1).toFixed(1)},${H}" fill="url(#pg-${esc(id)})"/>
+      <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="progressDots">${points.map((point,i)=>`<span class="${point.current?'current':''}${i===best?' best':''}" style="left:${(x(i)/W*100).toFixed(2)}%;top:${(y(point.kg)/H*100).toFixed(2)}%" title="${esc(point.date)} ${round(point.kg)} kg"></span>`).join('')}</div></div>
+    <div class="row between progressDates"><small>${esc(dispDate(points[0].date))}</small><small>${esc(dispDate(points[points.length-1].date))}</small></div></div>`;
+}
 function exerciseSets(g){
   const sets=new Map();
   for(const row of g.rows){
@@ -928,7 +995,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近訓練</h2>${sessionCards(recent,'home')}</section>`;
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today()))}</div><h1>Dragonfy Training</h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.45，重新載入 App">V0.9.45 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today()))}</div><h1>Dragonfy Training</h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.46，重新載入 App">V0.9.46 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1249,8 +1316,8 @@ function movementSummaryKey(block,movement){
 }
 function summaryMovementCard(block,movement,index,session,nested=false){
   return `<details class="${nested?'mixedMovement':'panel'} exercise-summary" data-exercise="${esc(movementSummaryKey(block,movement))}" ${nested?'open':''}>
-    <summary>${movementHeading(movement,index,'<span class="arrow">⌄</span>')}${compactExercise(movement)}</summary>
-    <div class="summary-detail"><small>逐組明細</small>${tableFor(movement,session,session.id)}</div></details>`;
+    <summary>${movementHeading(movement,index,`${isWeightPR(movement.id,session)?'<span class="prBadge" title="重量個人紀錄">PR</span>':''}<span class="arrow">⌄</span>`)}${compactExercise(movement)}</summary>
+    <div class="summary-detail"><small>逐組明細</small>${tableFor(movement,session,session.id)}${progressChart(movement.id,session)}</div></details>`;
 }
 function mixedBlockPreview(block,session,expandable=false){
   return blockMovements(block,session).map((movement,i)=>{
