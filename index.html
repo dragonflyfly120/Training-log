@@ -696,10 +696,19 @@ header.modeHeader{display:block}
 .entrySheetHead button{width:auto!important}
 .themeHint{font-size:12.5px;margin:8px 2px 0}
 .barLead{display:flex;align-items:center;gap:8px}
+#app.trainingPage .miniSeg .segThumb{background:color-mix(in srgb,var(--gym) 42%,#2e2e34)!important;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--gym) 50%,transparent)!important}
+.activeWorkout{padding:16px 18px!important;border-radius:20px!important;background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 40%,transparent),transparent 64%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 15%,#1a1a1e),#141417 78%)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym,#888) 42%,transparent)!important}
+.activeTop{display:flex;align-items:center;gap:10px}
+.liveLamp{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#4cd964}
+.liveLamp::before{content:"";width:8px;height:8px;border-radius:50%;background:#4cd964;box-shadow:0 0 8px #4cd964;animation:livePulse 1.6s ease-in-out infinite}
+.activeDate{font-size:22px!important;font-weight:750!important;margin:10px 0 2px!important}
+.activeStats{color:var(--muted);font-size:14px;margin:0}
+.activeStats i{font-style:normal;margin:0 6px;opacity:.6}
+.activeWorkout button.activeGo:not(:disabled){margin-top:14px;background:var(--gym)!important;color:#111214!important;box-shadow:0 8px 22px -10px color-mix(in srgb,var(--gym) 70%,transparent)!important}
 .modeBar>.barLead>.iconButton,.modeBar>.iconButton{display:grid;place-items:center;width:38px!important;min-height:38px;padding:0;border-radius:12px;background:rgba(255,255,255,.09)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.16);color:var(--txt);flex:none}
 .barLead .backBtn svg{width:22px;height:22px}
 #app.trainingPage .headTools .iconButton:not(.danger):not(.saveBtn.dirty):not(:disabled),#app.trainingPage .modeBar .backBtn{color:color-mix(in srgb,var(--gym) 80%,#fff)!important;background:color-mix(in srgb,var(--gym) 16%,rgba(255,255,255,.05))!important}
-#app.trainingPage .fillLast,#app.trainingPage .exerciseMenuButton,#app.trainingPage .entrySheetHead button,#app.trainingPage .exerciseActions button:not(.danger){background:color-mix(in srgb,var(--gym) 20%,transparent)!important;color:color-mix(in srgb,var(--gym) 82%,#fff)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--gym) 40%,transparent)!important}
+#app.trainingPage .fillLast,#app.trainingPage .entrySheetHead button,#app.trainingPage .exerciseActions button:not(.danger){background:color-mix(in srgb,var(--gym) 20%,transparent)!important;color:color-mix(in srgb,var(--gym) 82%,#fff)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--gym) 40%,transparent)!important}
 .settingsBar>.iconButton{display:grid;place-items:center;width:38px!important;min-height:38px;padding:0;border-radius:12px;background:rgba(255,255,255,.09)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.16);color:var(--txt);flex:none}
 .settingsBar .backBtn svg{width:22px;height:22px}
 .settingsBar+header,.modeBar+header{margin-top:4px}
@@ -1569,7 +1578,7 @@ function findWorkout(id){
 function sameRecord(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 const EDIT_TABS=['work','exerciseEdit','edit','addExerciseSet'];
 let undoSince=0,undoLastTab='';
-function trackEditSession(){if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}undoLastTab=tab}
+function trackEditSession(){if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
 function pendingDeletion(undo){
   const sessionId=tab==='summary'?summaryId:tab==='work'?workSession()?.id:tab==='exerciseEdit'?exerciseEditContext?.sessionId:null;
   if(!sessionId)return;
@@ -1958,7 +1967,11 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.65，重新載入 App">V0.9.65 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date,true))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.66，重新載入 App">V0.9.66 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?'':`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${db.active?activeWorkoutCard():''}${recentWorkouts()}`}
+function activeWorkoutCard(){
+  const a=db.active;
+  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout" style="--gym:${esc(preferredColor('gyms',a.gym))}"><div class="activeTop"><span class="liveLamp">進行中</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p><button class="primary activeGo" onclick="show('work')">繼續訓練</button></div></section>`;
+}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -2765,7 +2778,7 @@ function emptyState(icon,title,text,action=''){
 function calendarGymStyle(gyms){
   const colors=[...new Set(gyms.map(gym=>preferredColor('gyms',gym)))];
   if(!colors.length)return '';
-  const tones=colors.map(color=>`color-mix(in srgb,${color} 52%,var(--cell-base,#151719))`);
+  const tones=colors.map(color=>`color-mix(in srgb,${color} var(--cell-mix,52%),var(--cell-base,#151719))`);
   const background=tones.length===1?tones[0]:`linear-gradient(90deg,${tones.map((tone,i)=>`${tone} ${i/tones.length*100}% ${(i+1)/tones.length*100}%`).join(',')})`;
   return ` style="--gym-cell-bg:${background};--gym-cell-border:${colors[0]}"`;
 }
@@ -2986,6 +2999,7 @@ function lightenDark(hex){
 }
 function buildLightCss(css){
   const map={'#0b0b0d':'#f2f2f7','#101214':'#f2f2f7','#141417':'#ffffff','#161619':'#ffffff','#17171b':'#ffffff','#18181b':'#f7f7fa','#19191d':'#ffffff','#1a1a1e':'#ffffff','#1b1e21':'#ffffff','#1c1c20':'#f4f4f7','#1f1f23':'#eeeef2','#212721':'#eef3ea','#2a2a2f':'#e5e5ea','#2e2e34':'#e4e4ea','#3a3a40':'#ffffff','#8e8e96':'#6c6c74','#5c5c63':'#9c9ca4','#a4a9af':'#6c6c74','#f5f5f7':'#1c1c1e','#f3f4f5':'#1c1c1e','#fff':'#111','#ffffff':'#111111'};
+  css=css.replace(/(^|[;{\s])color:var\(--accent\)/g,'$1color:color-mix(in srgb,var(--accent) 52%,#000)');
   return css.replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|color-scheme:dark/g,m=>{
     if(m==='color-scheme:dark')return 'color-scheme:light';
     const r=m.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
@@ -3011,9 +3025,14 @@ body{background:#f2f2f7!important}
 .wordmark .chrome{background:none!important;-webkit-text-fill-color:#1c1c1e!important;color:#1c1c1e!important;filter:none!important;text-shadow:none!important}
 .seg button:not(.active){color:#6c6c74!important}
 .seg.colored button:not(.active){color:color-mix(in srgb,var(--c,#888) 60%,#000)!important}
-.gymChip,.homeCardGym,.historyGym,.gymBtn{color:color-mix(in srgb,var(--gym,#888) 45%,#000)!important}
-.partLabel{color:color-mix(in srgb,var(--part-text,#888) 50%,#000)!important}
-.setType{color:color-mix(in srgb,var(--type-text,#888) 50%,#000)!important}
+:root{--cell-mix:82%}
+.gymChip,.homeCardGym,.historyGym,.gymBtn{background:color-mix(in srgb,var(--gym,#888) 62%,#fff)!important;color:#1c1c1e!important;box-shadow:none!important}
+.gymChip::before{background:#1c1c1e!important;box-shadow:none!important;opacity:.55}
+.partLabel{background:color-mix(in srgb,var(--part-text,#888) 55%,#fff)!important;color:#1c1c1e!important}
+.setType{background:color-mix(in srgb,var(--type-text,#888) 55%,#fff)!important;color:#1c1c1e!important}
+.homeCard,.summaryOverview,.activeWorkout{background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 70%,transparent),transparent 66%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 30%,#fff),#fff 80%)!important}
+#app.trainingPage .gymBtn,#app.trainingPage .fillLast,#app.trainingPage .entrySheetHead button{background:color-mix(in srgb,var(--gym) 62%,#fff)!important;color:#1c1c1e!important}
+#app.trainingPage .headTools .iconButton:not(.danger):not(.saveBtn.dirty):not(:disabled),#app.trainingPage .modeBar .backBtn{background:color-mix(in srgb,var(--gym) 40%,#fff)!important;color:#1c1c1e!important}
 `;
 }
 function applyLook(){
@@ -3034,8 +3053,7 @@ function applyTheme(){
   const luminance=.2126*r+.7152*g+.0722*b;
   const root=document.documentElement.style;
   if(appliedLook==='light'){
-    const dark='#'+accent.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*.55).toString(16).padStart(2,'0')).join('');
-    root.setProperty('--accent',dark);root.setProperty('--accent-ink','#ffffff');root.setProperty('--background-tone','#f2f2f7');return;
+    root.setProperty('--accent',accent);root.setProperty('--accent-ink',luminance>.179?'#000000':'#ffffff');root.setProperty('--background-tone','#f2f2f7');return;
   }
   root.setProperty('--accent',accent);
   root.setProperty('--accent-ink',luminance>.179?'#000000':'#ffffff');
@@ -3050,6 +3068,7 @@ function setColor(input){
   watchSettingsChanges();
 }
 function resetColors(){
+  if(!confirm('確定還原原廠設定？顏色和顯示模式會回到預設（按儲存才會生效）。'))return;
   pushSettingsUndo();colorDraft={};themeDraft='dark';applyTheme();
   watchSettingsChanges();
   render();
@@ -3075,7 +3094,8 @@ const SICON={
 const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>';
 function settingsBar({back,reset,cancel,save,del,undo,undoSlot,dirty=false}){
   const btn=(icon,label,action,cls='',extra='')=>`<button type="button" class="iconButton ${cls}" aria-label="${label}" title="${label}" onclick="${action}"${extra}>${icon}</button>`;
-  const undoBtns=undo?`<div class="recordToolbar">${btn(UNDO_ICON,'復原','settingsUndo()','',setUndo.past.length?' id="setUndoBtn"':' id="setUndoBtn" disabled')}${btn(UNDO_ICON.replace('<path','<path transform="translate(24 0) scale(-1 1)"'),'重做','settingsRedo()','',setUndo.future.length?' id="setRedoBtn"':' id="setRedoBtn" disabled')}</div>`:'';
+  const hist=undo==='weight'?weightHist:setUndo,fn=undo==='weight'?['weightUndo()','weightRedo()']:['settingsUndo()','settingsRedo()'];
+  const undoBtns=undo?`<div class="recordToolbar">${btn(UNDO_ICON,'復原',fn[0],'',hist.past.length?' id="setUndoBtn"':' id="setUndoBtn" disabled')}${btn(UNDO_ICON.replace('<path','<path transform="translate(24 0) scale(-1 1)"'),'重做',fn[1],'',hist.future.length?' id="setRedoBtn"':' id="setRedoBtn" disabled')}</div>`:'';
   return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty?'dirty':'')):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
 }
 let setUndo={past:[],future:[],last:0,key:''};
@@ -3126,7 +3146,7 @@ function saveSlogans(event){
   toast('已儲存');
   render();
 }
-function resetSlogans(){pushSettingsUndo();sloganDraft=DEFAULT_SLOGAN;watchSettingsChanges();render()}
+function resetSlogans(){if(!confirm('確定還原原廠標語？（按儲存才會生效）'))return;pushSettingsUndo();sloganDraft=DEFAULT_SLOGAN;watchSettingsChanges();render()}
 function cancelSettingsDraft(){pushSettingsUndo();colorDraft=null;sloganDraft=null;themeDraft=null;if(settingsEdit&&settingsBaseline)settingsEdit=clone(settingsBaseline);watchSettingsChanges();render()}
 function menuList(items){
   return `<div class="panel menuList">${items.map(([label,detail,action,icon])=>`<button onclick="${action}"><span class="menuIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span><span class="menuText"><b>${label}</b><small>${detail}</small></span><span class="menuChevron" aria-hidden="true">›</span></button>`).join('')}</div>`;
@@ -3188,12 +3208,16 @@ function removeBodyWeight(date){
   if(!confirm(`確定刪除 ${date} 的體重紀錄？`))return;
   saveBodyWeights(weightEntries().filter(item=>item.date!==date));
 }
-function saveBodyWeights(records){
+let weightHist={past:[],future:[]};
+function saveBodyWeights(records,fromHistory=false){
   const previous=db.bodyWeights;
   db.bodyWeights=records;
   if(!persist()){db.bodyWeights=previous;alert(err);return}
+  if(!fromHistory){weightHist.past.push(clone(previous||[]));weightHist.future=[];toast('已儲存')}
   render();
 }
+function weightUndo(){if(!weightHist.past.length)return;weightHist.future.push(clone(db.bodyWeights||[]));saveBodyWeights(weightHist.past.pop(),true)}
+function weightRedo(){if(!weightHist.future.length)return;weightHist.past.push(clone(db.bodyWeights||[]));saveBodyWeights(weightHist.future.pop(),true)}
 function showBodyWeightView(view){
   bodyWeightView=view;
   render();
@@ -3219,11 +3243,11 @@ function bodyWeightCalendar(records){
 }
 function bodyWeight(){
   const records=weightEntries(),date=bodyWeightDate||today(),current=records.find(item=>item.date===date);
-  return `${settingsBar({back:"show('records')"})}<header><div><h1>體重紀錄</h1></div></header>
-    <form class="panel stack" onsubmit="submitBodyWeight(event)"><h2>${current?'編輯體重':'新增體重'}</h2><div class="grid">
+  return `${settingsBar({back:"show('records')",undo:'weight',cancel:"$('bodyWeightForm').reset()",save:"$('bodyWeightForm').requestSubmit()",del:current?`removeBodyWeight('${date}')`:''})}<header><div><h1>體重紀錄</h1></div></header>
+    <form id="bodyWeightForm" class="panel stack" onsubmit="submitBodyWeight(event)"><h2>${current?'編輯體重':'新增體重'}</h2><div class="grid">
       <div><label for="bodyWeightDate">日期</label><input type="date" id="bodyWeightDate" name="date" value="${esc(date)}" required onchange="selectWeightDate(this.value)"></div>
       <div><label for="bodyWeightKg">體重（kg）</label><input type="number" id="bodyWeightKg" name="kg" inputmode="decimal" min="0.01" step="any" value="${current?.kg??''}" required></div>
-    </div><div class="grid"><button class="primary" type="submit">${current?'更新體重':'儲存體重'}</button><button class="secondary" type="reset">取消</button></div>${current?`<button class="secondary danger" type="button" data-date="${date}" onclick="removeBodyWeight(this.dataset.date)">刪除體重</button>`:''}</form>
+    </div></form>
     ${segment([['calendar','月曆'],['chart','圖表']],bodyWeightView,'showBodyWeightView')}
     ${bodyWeightView==='calendar'?bodyWeightCalendar(records):`<section class="panel"><h2>體重趨勢</h2>${records.length?`<canvas id="weightChart" class="weightChart" role="img" aria-label="${records.length} 筆每日體重折線圖，詳細數值列於下方"></canvas>`:'<p class="muted">加入第一筆體重後，這裡會顯示趨勢。</p>'}</section>`}
     ${records.length&&bodyWeightView==='chart'?`<section class="panel weightList"><h2>每日紀錄</h2>${[...records].reverse().map(item=>`<div class="setrow row between"><div class="grow"><time datetime="${item.date}">${item.date}</time><p><b>${item.kg} kg</b></p></div><button class="small" type="button" data-date="${item.date}" onclick="selectWeightDate(this.dataset.date);$('bodyWeightKg').focus()">修改</button><button class="small danger secondary" type="button" data-date="${item.date}" onclick="removeBodyWeight(this.dataset.date)">刪除</button></div>`).join('')}</section>`:''}`;
@@ -3302,7 +3326,7 @@ app.addEventListener('click',animateDetails);
 const stripObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>entries.forEach(entry=>paintSplitStrip(entry.target))):null;
 function paintSplitStrip(box){
   const members=[...box.querySelectorAll('.mixedMovement,details.exercise-summary')].filter(m=>m.parentElement.closest('.mixedBlock,.recordBlock')===box&&m.dataset.part);
-  if(members.length<2||new Set(members.map(m=>m.dataset.part)).size<2){box.classList.remove('splitStrip');return}
+  if(members.length<2){box.classList.remove('splitStrip');return}
   const top=box.getBoundingClientRect().top,height=box.offsetHeight;
   const bounds=members.map((m,i)=>i===0?0:Math.round(m.getBoundingClientRect().top-top));
   const stops=members.map((m,i)=>{
