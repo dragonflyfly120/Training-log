@@ -2108,7 +2108,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.3，重新載入 App">V1.0.3 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.4，重新載入 App">V1.0.4 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2913,8 +2913,9 @@ function filteredHistory(){
       (!(historyPart||historyEx)||session.sets.some(set=>set.entries.some(matchesHistoryExercise))))
     .sort((a,b)=>historySort==='desc'?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
 }
+function historyPartView(session){return {...session,sets:session.sets.map(set=>({...set,entries:set.entries.filter(matchesHistoryExercise)})).filter(set=>set.entries.length)}}
 function historyResults(sessions){
-  if(!historyEx)return sessionCards(sessions);
+  if(!historyEx)return sessionCards(historyPart?sessions.map(historyPartView):sessions);
   return sessions.flatMap(session=>orderedGroups(session).map(g=>{
     const rows=g.rows.filter(row=>matchesHistoryExercise(row.e));
     if(!rows.length)return '';
@@ -2979,7 +2980,7 @@ let week=weekStart(today());
 function moveWeek(n){const [y,m,d]=week.split('-').map(Number);week=isoOf(new Date(y,m-1,d+7*n));day='';calSlide=n;render();calSlide=0}
 function calShift(n){historyView==='week'?moveWeek(n):moveMonth(n)}
 function calCell(key,ss){
-  const n=Number(key.slice(8)),items=ss.filter(s=>s.date===key),parts=[...new Set(items.flatMap(s=>historyEx?s.sets.flatMap(set=>set.entries.filter(matchesHistoryExercise).map(e=>e.part)):partsFor(s)))],gyms=[...new Set(items.map(s=>s.gym))];
+  const n=Number(key.slice(8)),items=ss.filter(s=>s.date===key),parts=[...new Set(items.flatMap(s=>historyEx||historyPart?s.sets.flatMap(set=>set.entries.filter(matchesHistoryExercise).map(e=>e.part)):partsFor(s)))],gyms=[...new Set(items.map(s=>s.gym))];
   return `<button class="calDay ${key===day?'selected':''} ${key===today()?'today':''} ${items.length?'hasWorkout':''}" data-day="${key}"${calendarGymStyle(gyms)} onclick="selectDay(this.dataset.day)" aria-label="${key} ${esc([...gyms,...parts].join('、'))}"><b>${n}</b>${parts.length?`<span class="calParts">${parts.map((p,i)=>`<span>${esc(p)}${i<parts.length-1?'<i class="partSep">/</i>':''}</span>`).join('')}</span>`:items.length?'<span class="calParts">訓練</span>':''}</button>`;
 }
 function gymCounts(list){

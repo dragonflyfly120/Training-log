@@ -1,4 +1,4 @@
-# Dragonfy Training V1.0.3
+# Dragonfy Training V1.0.4
 
 手機優先、無後端的重訓紀錄 PWA（靜態網頁）。資料全部存在裝置本機，以 GitHub Pages 發佈。
 
