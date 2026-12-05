@@ -699,6 +699,22 @@ header.modeHeader{display:block}
 #app.trainingPage .miniSeg .segThumb{background:color-mix(in srgb,var(--gym) 42%,#2e2e34)!important;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--gym) 50%,transparent)!important}
 .activeWorkout{padding:16px 18px!important;border-radius:20px!important;background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 40%,transparent),transparent 64%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 15%,#1a1a1e),#141417 78%)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym,#888) 42%,transparent)!important}
 .activeTop{display:flex;align-items:center;gap:10px}
+.activeBtns{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:14px}
+.activeWorkout .activeBtns button.activeGo:not(:disabled){margin-top:0}
+.activeEnd{min-height:52px;border-radius:15px;background:rgba(255,255,255,.08)!important;color:var(--txt);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
+.noActive{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px!important;text-align:center}
+.noActive p{margin:0;color:var(--muted);font-size:14.5px}
+.noActive .homeStart{margin:0!important}
+#app.trainingPage .lastTime{background:color-mix(in srgb,var(--gym) 15%,transparent)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--gym) 35%,transparent)}
+#app.trainingPage .lastTime span{color:color-mix(in srgb,var(--gym) 85%,#fff)!important}
+.partText{display:grid!important;place-items:center;height:36px}
+.partText b{font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap;letter-spacing:.02em}
+.partBoth{display:flex!important;flex-direction:column;align-items:center;gap:1px}
+.partBoth .muscleImg{width:32px!important;height:32px!important}
+.partBoth small{display:block!important;font-size:10px;font-weight:600;color:var(--muted);line-height:1.1;white-space:nowrap}
+.homeCardRow:has(.partText),.homeCardRow:has(.partBoth){grid-template-columns:40px 1fr!important}
+.partStylePreview{display:flex;gap:18px;margin-top:12px;padding:10px 4px 2px}
+.legendIcon:has(.partText),.legendIcon:has(.partBoth){width:auto;min-width:34px;height:auto}
 .liveLamp{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#4cd964}
 .liveLamp::before{content:"";width:8px;height:8px;border-radius:50%;background:#4cd964;box-shadow:0 0 8px #4cd964;animation:livePulse 1.6s ease-in-out infinite}
 .activeDate{font-size:22px!important;font-weight:750!important;margin:10px 0 2px!important}
@@ -1565,7 +1581,7 @@ function changeEditExercise(v){
   editBuffer.entries=editBuffer.entries.map(e=>({...e,exercise:v,name:x.name,part:x.part,...(e.cardio?{speedLevel:'',inclineLevel:0}:{})}));
   render();
 }
-function editPage(){let d=editBuffer,a=editingSession();if(!d||!a)return `<button onclick="show('home')">返回首頁</button>`;let index=a.sets.findIndex(x=>x.id===editId);return `${settingsBar({back:'cancelEdit()',cancel:'cancelEdit()',save:'saveSet()',del:'deleteEditingSet()'})}<header><div><div class="eyebrow">EDIT SET</div><h1>修改訓練組別</h1><p class="muted">${esc(dispDate(a.date))} · ${esc(a.gym)}</p><p class="muted">${esc(setDescription(a,index))}</p></div></header><div class="panel editNotice">正在修改已儲存的組別，不會新增組數。原始紀錄於儲存修改前保持不變。</div>${d.type!=='超級組'?`<div class="panel">${field('器材／動作',`<select onchange="changeEditExercise(this.value)">${options([...new Map([...[d.entries[0]].map(e=>[e.exercise,e.part+' · '+e.name]),...available(editGym).filter(e=>(e.part==='有氧')===!!d.entries[0].cardio).map(e=>[e.id,e.part+' · '+e.name])]).entries()],d.entries[0].exercise)}</select>`)}</div>`:''}${editor(d)}`}
+function editPage(){let d=editBuffer,a=editingSession();if(!d||!a)return `<button onclick="show('home')">返回首頁</button>`;let index=a.sets.findIndex(x=>x.id===editId);return `${settingsBar({back:'cancelEdit()',undo:'form',cancel:'cancelEdit()',save:'saveSet()',del:'deleteEditingSet()'})}<header><div><div class="eyebrow">EDIT SET</div><h1>修改訓練組別</h1><p class="muted">${esc(dispDate(a.date))} · ${esc(a.gym)}</p><p class="muted">${esc(setDescription(a,index))}</p></div></header><div class="panel editNotice">正在修改已儲存的組別，不會新增組數。原始紀錄於儲存修改前保持不變。</div>${d.type!=='超級組'?`<div class="panel">${field('器材／動作',`<select onchange="changeEditExercise(this.value)">${options([...new Map([...[d.entries[0]].map(e=>[e.exercise,e.part+' · '+e.name]),...available(editGym).filter(e=>(e.part==='有氧')===!!d.entries[0].cardio).map(e=>[e.id,e.part+' · '+e.name])]).entries()],d.entries[0].exercise)}</select>`)}</div>`:''}${editor(d)}`}
 const DELETE_RETENTION_MS=24*60*60*1000;
 let deletionTimer;
 function pruneDeletionHistory(){
@@ -1578,7 +1594,23 @@ function findWorkout(id){
 function sameRecord(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 const EDIT_TABS=['work','exerciseEdit','edit','addExerciseSet'];
 let undoSince=0,undoLastTab='';
-function trackEditSession(){if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
+let formHist={past:[],future:[],last:null,tab:''};
+const FORM_TABS=['edit','addExerciseSet'];
+function trackFormHist(){
+  if(!FORM_TABS.includes(tab))return;
+  const d=draft();if(!d)return;const cur=JSON.stringify(d);
+  if(formHist.tab!==tab){formHist={past:[],future:[],last:cur,tab};return}
+  if(cur!==formHist.last){formHist.past.push(formHist.last);formHist.future=[];formHist.last=cur}
+  refreshFormHistButtons();
+}
+function refreshFormHistButtons(){const u=$('setUndoBtn'),r=$('setRedoBtn');if(FORM_TABS.includes(tab)){if(u)u.disabled=!formHist.past.length;if(r)r.disabled=!formHist.future.length}}
+function applyFormDraft(json){const d=draft(),next=JSON.parse(json);Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,next);persist()}
+function formUndo(){trackFormHist();if(!formHist.past.length)return;formHist.future.push(formHist.last);const prev=formHist.past.pop();applyFormDraft(prev);formHist.last=prev;render()}
+function formRedo(){trackFormHist();if(!formHist.future.length)return;formHist.past.push(formHist.last);const next=formHist.future.pop();applyFormDraft(next);formHist.last=next;render()}
+let formHistTimer=0;
+document.getElementById('app').addEventListener('input',()=>{if(!FORM_TABS.includes(tab))return;clearTimeout(formHistTimer);formHistTimer=setTimeout(trackFormHist,500)});
+document.getElementById('app').addEventListener('change',()=>{if(FORM_TABS.includes(tab))setTimeout(trackFormHist)});
+function trackEditSession(){if(tab!==undoLastTab)formHist.tab='';if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
 function pendingDeletion(undo){
   const sessionId=tab==='summary'?summaryId:tab==='work'?workSession()?.id:tab==='exerciseEdit'?exerciseEditContext?.sessionId:null;
   if(!sessionId)return;
@@ -1787,12 +1819,11 @@ function fillFromLast(i){
   const done=(workSession()?.sets||[]).filter(set=>set.type!=='暖身組').flatMap(set=>set.entries).filter(x=>x.exercise===e.exercise).length;
   const src=pool[Math.min(d.type==='暖身組'?0:done,pool.length-1)];
   if(!src)return;
-  e.full=String(num(src.full));
   if(src.mode===e.mode){
     const kg=entryKg(src),inUnit=e.unit==='lbs'?kg/.45359237:kg;
     e.load=String(Math.max(0,Math.round((inUnit-num(e.base))*2)/2));
   }
-  persist();render();toast('已帶入上次重量與次數');
+  persist();render();toast('已帶入上次重量');
 }
 function lastPerformance(id,i=null){
   const current=workSession();
@@ -1967,10 +1998,17 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.66，重新載入 App">V0.9.66 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?'':`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${db.active?activeWorkoutCard():''}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.67，重新載入 App">V0.9.67 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function endActiveWorkout(){
+  const a=db.active;if(!a)return;
+  if(!a.sets.length){discardEmpty();return}
+  if(!confirm('結束這次訓練？結束後會存進歷史紀錄。'))return;
+  finish();
+}
 function activeWorkoutCard(){
   const a=db.active;
-  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout" style="--gym:${esc(preferredColor('gyms',a.gym))}"><div class="activeTop"><span class="liveLamp">進行中</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p><button class="primary activeGo" onclick="show('work')">繼續訓練</button></div></section>`;
+  if(!a)return `<section><h2>進行中的訓練</h2><div class="panel noActive"><p>目前沒有進行中的訓練</p><button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button></div></section>`;
+  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout" style="--gym:${esc(preferredColor('gyms',a.gym))}"><div class="activeTop"><span class="liveLamp">進行中</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p><div class="activeBtns"><button class="primary activeGo" onclick="show('work')">繼續訓練</button><button class="activeEnd" onclick="endActiveWorkout()">結束訓練</button></div></div></section>`;
 }
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
@@ -2263,7 +2301,7 @@ function addExerciseSetPage(){
   const session=exerciseEditSession(),context=exerciseEditContext;
   const block=workoutBlocks(session).find(g=>g.id===context.exerciseId);
   const d=draft();
-  return `${settingsBar({back:'cancelExerciseSet()',cancel:'cancelExerciseSet()',save:'saveSet()'})}<header><div><h1>新增一組</h1><p class="muted">${esc(context.name)}</p></div></header>
+  return `${settingsBar({back:'cancelExerciseSet()',undo:'form',cancel:'cancelExerciseSet()',save:'saveSet()'})}<header><div><h1>新增一組</h1><p class="muted">${esc(context.name)}</p></div></header>
     ${block?.members.length>1?`<div class="panel">${field('這一組的第一個動作',`<select onchange="switchBlockDraftMovement(this.value)">${options(block.members.map(e=>[e.exercise,e.name]),d.entries[0].exercise)}</select>`)}</div>`:''}
     ${editor(d)}`;
 }
@@ -2760,9 +2798,16 @@ function historyEmpty(){
   return emptyState('calendar','這段期間沒有訓練','');
 }
 const MUSCLE_ICONS={胸:'chest',背:'back',肩:'shoulders',腹:'abs',手臂:'arms',腿:'legs',臀:'legs',臀腿:'legs',腿臀:'legs',有氧:'cardio'};
+const PART_STYLE_KEY='training-log.partStyle';
+let partStyleDraft=null;
+function partStyle(){const v=localStorage.getItem(PART_STYLE_KEY);return ['icon','text','both'].includes(v)?v:'icon'}
+function setPartStyleDraft(v){pushSettingsUndo();partStyleDraft=v;watchSettingsChanges();render()}
 function partGlyph(part){
-  const icon=MUSCLE_ICONS[part];
-  return `<span class="partGlyph" title="${esc(part)}" aria-label="${esc(part)}" role="img">${icon?`<img class="muscleImg" src="icons/muscle-${icon}.png" alt="" loading="lazy" decoding="async">`:`<span class="muscleFallback">${esc(String(part).slice(0,1))}</span>`}</span>`;
+  const icon=MUSCLE_ICONS[part],style=partStyleDraft??partStyle();
+  if(style==='text'||!icon)return `<span class="partGlyph partText" title="${esc(part)}"><b>${esc(part)}</b></span>`;
+  const img=`<img class="muscleImg" src="icons/muscle-${icon}.png" alt="" loading="lazy" decoding="async">`;
+  if(style==='both')return `<span class="partGlyph partBoth" title="${esc(part)}">${img}<small>${esc(part)}</small></span>`;
+  return `<span class="partGlyph" title="${esc(part)}" aria-label="${esc(part)}" role="img">${img}</span>`;
 }
 const EMPTY_ICONS={
   dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
@@ -2836,6 +2881,7 @@ function settingsChanged(){
     (categoryEdit&&categoryEdit.name.trim()!=='')||
     (colorDraft!==null&&!sameRecord(colorDraft,db.colorPreferences||{}))||
     (themeDraft!==null&&themeDraft!==themeMode())||
+    (partStyleDraft!==null&&partStyleDraft!==partStyle())||
     (sloganDraft!==null&&sloganDraft!==sloganList().join('\n'));
 }
 function warnOnSettingsUnload(event){
@@ -2854,6 +2900,7 @@ function clearSettingsDrafts(){
   colorDraft=null;
   sloganDraft=null;
   themeDraft=null;
+  partStyleDraft=null;
   resetSettingsUndo();
   watchSettingsChanges();
   applyTheme();
@@ -3069,7 +3116,7 @@ function setColor(input){
 }
 function resetColors(){
   if(!confirm('確定還原原廠設定？顏色和顯示模式會回到預設（按儲存才會生效）。'))return;
-  pushSettingsUndo();colorDraft={};themeDraft='dark';applyTheme();
+  pushSettingsUndo();colorDraft={};themeDraft='dark';partStyleDraft='icon';applyTheme();
   watchSettingsChanges();
   render();
 }
@@ -3080,6 +3127,7 @@ function saveColors(){
     if(!persist()){db.colorPreferences=previous;alert(err);return}
   }
   if(themeDraft!==null)localStorage.setItem(THEME_KEY,themeDraft);
+  if(partStyleDraft!==null)localStorage.setItem(PART_STYLE_KEY,partStyleDraft);
   clearSettingsDrafts();
   toast('已儲存');
   render();
@@ -3094,19 +3142,19 @@ const SICON={
 const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>';
 function settingsBar({back,reset,cancel,save,del,undo,undoSlot,dirty=false}){
   const btn=(icon,label,action,cls='',extra='')=>`<button type="button" class="iconButton ${cls}" aria-label="${label}" title="${label}" onclick="${action}"${extra}>${icon}</button>`;
-  const hist=undo==='weight'?weightHist:setUndo,fn=undo==='weight'?['weightUndo()','weightRedo()']:['settingsUndo()','settingsRedo()'];
+  const hist=undo==='weight'?weightHist:undo==='form'?formHist:setUndo,fn=undo==='weight'?['weightUndo()','weightRedo()']:undo==='form'?['formUndo()','formRedo()']:['settingsUndo()','settingsRedo()'];
   const undoBtns=undo?`<div class="recordToolbar">${btn(UNDO_ICON,'復原',fn[0],'',hist.past.length?' id="setUndoBtn"':' id="setUndoBtn" disabled')}${btn(UNDO_ICON.replace('<path','<path transform="translate(24 0) scale(-1 1)"'),'重做',fn[1],'',hist.future.length?' id="setRedoBtn"':' id="setRedoBtn" disabled')}</div>`:'';
   return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty?'dirty':'')):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
 }
 let setUndo={past:[],future:[],last:0,key:''};
 function resetSettingsUndo(){setUndo={past:[],future:[],last:0,key:''}}
-function settingsSnap(){return JSON.stringify({colorDraft,sloganDraft,themeDraft,settingsEdit})}
+function settingsSnap(){return JSON.stringify({colorDraft,sloganDraft,themeDraft,partStyleDraft,settingsEdit})}
 function pushSettingsUndo(key=''){
   const now=Date.now();
   if(key&&key===setUndo.key&&now-setUndo.last<900){setUndo.last=now;return}
   setUndo.past.push(settingsSnap());setUndo.future=[];setUndo.last=now;setUndo.key=key;
 }
-function restoreSettingsSnap(json){const o=JSON.parse(json);colorDraft=o.colorDraft;sloganDraft=o.sloganDraft;themeDraft=o.themeDraft;settingsEdit=o.settingsEdit;setUndo.key='';watchSettingsChanges();render()}
+function restoreSettingsSnap(json){const o=JSON.parse(json);colorDraft=o.colorDraft;sloganDraft=o.sloganDraft;themeDraft=o.themeDraft;partStyleDraft=o.partStyleDraft??null;settingsEdit=o.settingsEdit;setUndo.key='';watchSettingsChanges();render()}
 function settingsUndo(){if(!setUndo.past.length)return;setUndo.future.push(settingsSnap());restoreSettingsSnap(setUndo.past.pop())}
 function settingsRedo(){if(!setUndo.future.length)return;setUndo.past.push(settingsSnap());restoreSettingsSnap(setUndo.future.pop())}
 function unsavedDialog(message,onSave,onDiscard,saveLabel='儲存並離開'){
@@ -3147,7 +3195,7 @@ function saveSlogans(event){
   render();
 }
 function resetSlogans(){if(!confirm('確定還原原廠標語？（按儲存才會生效）'))return;pushSettingsUndo();sloganDraft=DEFAULT_SLOGAN;watchSettingsChanges();render()}
-function cancelSettingsDraft(){pushSettingsUndo();colorDraft=null;sloganDraft=null;themeDraft=null;if(settingsEdit&&settingsBaseline)settingsEdit=clone(settingsBaseline);watchSettingsChanges();render()}
+function cancelSettingsDraft(){pushSettingsUndo();colorDraft=null;sloganDraft=null;themeDraft=null;partStyleDraft=null;if(settingsEdit&&settingsBaseline)settingsEdit=clone(settingsBaseline);watchSettingsChanges();render()}
 function menuList(items){
   return `<div class="panel menuList">${items.map(([label,detail,action,icon])=>`<button onclick="${action}"><span class="menuIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span><span class="menuText"><b>${label}</b><small>${detail}</small></span><span class="menuChevron" aria-hidden="true">›</span></button>`).join('')}</div>`;
 }
@@ -3167,7 +3215,7 @@ function settings(){
 }
 function colors(){
   const mode=themeDraft??themeMode();
-  return `${settingsBar({back:"show('settings')",undo:true,reset:'resetColors()',cancel:'cancelSettingsDraft()',save:'saveColors()',dirty:settingsChanged()})}<header><div><h1>顏色偏好設定</h1></div></header><section class="panel"><h2>顯示模式</h2>${segment([['light','日間'],['dark','夜間'],['auto','自動']],mode,'setThemeDraft')}<p class="muted themeHint">${mode==='auto'?`依時間自動切換：07:00–19:00 日間，其餘夜間（現在是${effectiveTheme('auto')==='light'?'日間':'夜間'}）`:mode==='light'?'固定使用日間模式':'固定使用夜間模式'}</p></section><section class="panel"><h2>App 配色</h2>${colorInput('app','accent','主色')}${colorInput('app','background','背景色')}</section><section class="panel"><h2>健身房</h2>${db.gyms.map(gym=>colorInput('gyms',gym)).join('')}</section><section class="panel"><h2>訓練部位</h2>${db.parts.map(part=>colorInput('parts',part)).join('')}</section><section class="panel"><h2>訓練組別</h2>${TYPES.map(type=>colorInput('types',type)).join('')}</section>`;
+  return `${settingsBar({back:"show('settings')",undo:true,reset:'resetColors()',cancel:'cancelSettingsDraft()',save:'saveColors()',dirty:settingsChanged()})}<header><div><h1>顏色偏好設定</h1></div></header><section class="panel"><h2>顯示模式</h2>${segment([['light','日間'],['dark','夜間'],['auto','自動']],mode,'setThemeDraft')}<p class="muted themeHint">${mode==='auto'?`依時間自動切換：07:00–19:00 日間，其餘夜間（現在是${effectiveTheme('auto')==='light'?'日間':'夜間'}）`:mode==='light'?'固定使用日間模式':'固定使用夜間模式'}</p></section><section class="panel"><h2>部位顯示</h2>${segment([['icon','肌群圖示'],['text','純文字'],['both','圖示＋文字']],partStyleDraft??partStyle(),'setPartStyleDraft')}<div class="partStylePreview">${['胸','背','手臂','有氧'].map(partGlyph).join('')}</div></section><section class="panel"><h2>App 配色</h2>${colorInput('app','accent','主色')}${colorInput('app','background','背景色')}</section><section class="panel"><h2>健身房</h2>${db.gyms.map(gym=>colorInput('gyms',gym)).join('')}</section><section class="panel"><h2>訓練部位</h2>${db.parts.map(part=>colorInput('parts',part)).join('')}</section><section class="panel"><h2>訓練組別</h2>${TYPES.map(type=>colorInput('types',type)).join('')}</section>`;
 }
 let bodyWeightDate;
 let bodyWeightMonth=today().slice(0,7);
@@ -3300,7 +3348,7 @@ function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();app
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
+nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();drawWeightChart();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
