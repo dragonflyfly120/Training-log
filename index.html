@@ -225,6 +225,17 @@ header>button.small{flex:none;white-space:nowrap}
 .progressDots span.current{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
 .progressDates{margin-top:6px}
 .progressDates small{font-size:11px;color:var(--faint)}
+.menuList{padding:4px 0;overflow:hidden}
+.menuList>button{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:10px 16px;background:transparent!important;border-radius:0;text-align:left;font-weight:400}
+.menuList>button+button .menuText{box-shadow:0 -.5px 0 var(--line)}
+.menuList>button+button{position:relative}
+.menuList>button+button::before{content:"";position:absolute;top:0;left:60px;right:0;border-top:.5px solid var(--line)}
+.menuList .menuText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;box-shadow:none!important}
+.menuList .menuText b{font-weight:600;font-size:16px}
+.menuList .menuText small{font-size:12.5px}
+.menuIcon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);flex:none}
+.menuIcon svg{width:19px;height:19px}
+.menuChevron{color:var(--faint);font-size:22px;line-height:1}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
@@ -995,7 +1006,7 @@ function recentWorkouts(){
   if(!recent.length)return '';
   return `<section><h2>最近訓練</h2>${sessionCards(recent,'home')}</section>`;
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today()))}</div><h1>Dragonfy Training</h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.46，重新載入 App">V0.9.46 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today()))}</div><h1>Dragonfy Training</h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.47，重新載入 App">V0.9.47 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${db.active?`<div class="panel activeWorkout"><div class="eyebrow">進行中的訓練</div><h2>${esc(dispDate(db.active.date))} · ${esc(db.active.gym)}</h2><p class="muted">已儲存 ${db.active.sets.length} 組</p><button class="primary" onclick="show('work')">繼續訓練</button></div>`:`<button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button>`}${homeCounts()}${recentWorkouts()}`}
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div><button class="small" onclick="show('home')">取消</button></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[]};db.draft=blankDraft();persist();show('work')}
@@ -1803,11 +1814,22 @@ function saveSlogans(event){
   pickSlogan();
   show('settings');
 }
+function menuList(items){
+  return `<div class="panel menuList">${items.map(([label,detail,action,icon])=>`<button onclick="${action}"><span class="menuIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span><span class="menuText"><b>${label}</b><small>${detail}</small></span><span class="menuChevron" aria-hidden="true">›</span></button>`).join('')}</div>`;
+}
 function records(){
-  return `<header><h1>歷史紀錄</h1></header><div class="panel stack"><button onclick="show('history')">訓練歷史</button><button onclick="openBodyWeight()">體重紀錄</button></div>`;
+  const count=db.sessions.filter(session=>session.sets.length).length;
+  return `<header><h1>歷史紀錄</h1></header>${menuList([
+    ['訓練歷史',`共 ${count} 次訓練`,"show('history')",'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+    ['體重紀錄','記錄與趨勢',"openBodyWeight()",'<path d="M4 19 9.5 12l3.5 3.5L20 7"/><path d="M15 7h5v5"/>'],
+  ])}`;
 }
 function settings(){
-  return `<header><h1>設定</h1></header><div class="panel stack"><button onclick="show('equipment')">器材與資料管理</button><button onclick="show('colors')">顏色偏好設定</button><button onclick="show('slogans')">首頁標語</button></div>`;
+  return `<header><h1>設定</h1></header>${menuList([
+    ['器材與資料管理','器材、健身房、備份與還原',"show('equipment')",'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],
+    ['顏色偏好設定','主色、部位與健身房顏色',"show('colors')",'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.4 0 1.9-1 1.4-2.1-.6-1.2.2-2.4 1.5-2.4H17a3.5 3.5 0 0 0 3.5-3.5"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>'],
+    ['首頁標語','首頁顯示的激勵語句',"show('slogans')",'<path d="M5 5h14v10H9l-4 4z"/>'],
+  ])}`;
 }
 function colors(){
   return `<header><h1>顏色偏好設定</h1><button class="small" onclick="show('settings')">返回</button></header><section class="panel"><h2>App 配色</h2>${colorInput('app','accent','主色')}${colorInput('app','background','背景色')}</section><section class="panel"><h2>健身房</h2>${db.gyms.map(gym=>colorInput('gyms',gym)).join('')}</section><section class="panel"><h2>訓練部位</h2>${db.parts.map(part=>colorInput('parts',part)).join('')}</section><section class="panel"><h2>訓練組別</h2>${TYPES.map(type=>colorInput('types',type)).join('')}</section><div class="grid"><button class="primary" onclick="saveColors()">儲存設定</button><button onclick="show('settings')">取消</button></div><button class="secondary field" onclick="resetColors()">還原預設配色</button>`;
