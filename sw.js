@@ -1,6 +1,6 @@
-const CACHE='training-log-0.9.57';
+const CACHE='training-log-0.9.58';
 const PAGE='./index.html';
-const FILES=['./',PAGE,'./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const FILES=['./',PAGE,'./manifest.webmanifest','./icon-192.png','./icon-512.png',...['chest','back','shoulders','abs','arms','legs','cardio'].map(name=>`./icons/muscle-${name}.png`)];
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
