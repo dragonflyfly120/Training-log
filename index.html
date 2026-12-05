@@ -731,6 +731,14 @@ header.modeHeader{display:block}
 .durIn{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px}
 .durIn input{width:100%;min-width:0;min-height:46px;margin:0;text-align:center}
 .durIn small{font-size:13px;color:var(--muted)}
+#recoverWorkout[hidden]{display:none!important}
+.exResultMeta{display:flex;align-items:center;gap:8px}
+.searchPanel{margin:0 0 12px}
+.searchPanel>summary{display:flex;align-items:center;gap:9px;list-style:none;color:var(--txt);font-weight:600;font-size:15px}
+.searchPanel>summary::-webkit-details-marker{display:none}
+.searchIcon{width:19px;height:19px;flex:none;color:var(--muted)}
+.searchOn{margin-left:auto;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.exercise-summary.exResult.panel{border-radius:18px;background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 40%,transparent),transparent 64%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 15%,#1a1a1e),#141417 78%)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym,#888) 42%,transparent),0 1px 0 rgba(0,0,0,.4)!important}
 div:has(>.cardioDur){margin-top:14px}
 .cardioDur{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto}
 .timeHint{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
@@ -2100,7 +2108,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.2，重新載入 App">V1.0.2 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.3，重新載入 App">V1.0.3 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2912,8 +2920,8 @@ function historyResults(sessions){
     if(!rows.length)return '';
     const count=new Set(rows.map(row=>row.i)).size;
     const matched={...g,rows};
-    return `<details class="panel exercise-summary" data-resume-key="${esc(JSON.stringify([session.id,g.id]))}" data-gym-color="${gymColor(session.gym)}"${colorStyle('gyms',session.gym,'gym')}><summary>
-      <div class="row between summary-head"><div class="grow"><small>${esc(dispDate(session.date))} ${gymLabel(session.gym)}</small><h3>${esc(rows[0].e.name)}</h3></div><small>${count} 組</small><span class="arrow">⌄</span></div>
+    return `<details class="panel exercise-summary exResult" data-resume-key="${esc(JSON.stringify([session.id,g.id]))}" data-gym-color="${gymColor(session.gym)}" style="--gym:${esc(preferredColor('gyms',session.gym))}"><summary>
+      <div class="row between summary-head"><div class="grow"><small class="exResultMeta">${esc(dispDate(session.date))} <span class="gymChip" style="--gym:${esc(preferredColor('gyms',session.gym))}">${esc(session.gym)}</span></small><h3>${esc(rows[0].e.name)}</h3></div><small>${count} 組</small><span class="arrow">⌄</span></div>
       ${compactExercise(matched)}</summary><div class="summary-detail"><small>逐組明細</small>${tableFor(matched,session,session.id)}
       <button class="secondary field" data-id="${esc(session.id)}" onclick="openSummary(this.dataset.id,'history')">查看整次訓練</button></div></details>`;
   })).join('')||historyEmpty();
@@ -2991,7 +2999,7 @@ function weekCalendar(ss){
   const title=`${y===end[0]?'':y+'/'}${m}/${d} – ${end[1]}/${end[2]}`;
   return `<div class="panel calPanel weekPanel"><div class="row between"><button class="small" onclick="moveWeek(-1)" aria-label="上一週">‹</button><div class="weekTitle"><small>${end[0]} 年</small><h2>${title}</h2></div><button class="small" onclick="moveWeek(1)" aria-label="下一週">›</button></div><div class="calendar weekCal">${WEEKDAY_HEAD}${keys.map(k=>calCell(k,ss)).join('')}</div><div class="row between field calFoot">${gymCounts(inWeek)}<button class="small secondary" onclick="week=weekStart(today());day=today();render()">回到本週</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本週訓練'}</h2>${historyResults(day?ss.filter(s=>s.date===day):inWeek)}</div>`;
 }
-function history(){let ss=filteredHistory();return `${settingsBar({back:"show('records')"})}<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div></header><button id="recoverWorkout" class="secondary field" hidden onclick="openDeletedWorkout()">查看最近刪除的訓練</button>${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}<details class="panel" id="historyFilters"><summary>篩選與排序${historyGym||historyPart||historyEx?'（已套用）':''}</summary><div class="grid field">${field('日期排序',`<select onchange="historySort=this.value;applyHistoryFilters()">${options([['desc','最新優先'],['asc','最舊優先']],historySort)}</select>`)}${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}</div><div class="grid field">${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}${historyExerciseSelect()}</div><button class="secondary clearFilters" ${historyGym||historyPart||historyEx||historySort!=='desc'?'':'disabled'} onclick="clearHistoryFilters()">清除篩選・顯示全部</button></details>${historyChart(ss)}${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`<small>${ss.length} 筆訓練</small>${historyResults(ss)}`}`}
+function history(){let ss=filteredHistory();return `${settingsBar({back:"show('records')",tools:`<button type="button" id="recoverWorkout" class="iconButton" hidden aria-label="查看最近刪除的訓練" title="最近刪除的訓練" onclick="openDeletedWorkout()">${ICON.trash}</button>`})}<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div></header><details class="panel searchPanel" id="historyFilters"><summary><svg class="searchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMPTY_ICONS.search}</svg><span>搜尋</span>${historyGym||historyPart||historyEx?'<span class="searchOn">已套用條件</span>':''}</summary><div class="grid field">${field('日期排序',`<select onchange="historySort=this.value;applyHistoryFilters()">${options([['desc','最新優先'],['asc','最舊優先']],historySort)}</select>`)}${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}</div><div class="grid field">${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}${historyExerciseSelect()}</div><button class="secondary clearFilters" ${historyGym||historyPart||historyEx||historySort!=='desc'?'':'disabled'} onclick="clearHistoryFilters()">清除篩選・顯示全部</button></details>${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}${historyChart(ss)}${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`<small>${ss.length} 筆訓練</small>${historyResults(ss)}`}`}
 function historyMode(v){if(v==='week')week=weekStart(day||(month===today().slice(0,7)?today():month+'-01'));if(v==='calendar'&&historyView==='week')month=(day||week).slice(0,7);historyView=v;render()}
 function openSummary(id,from='history'){
   displaySummary(id,tab===from?captureTab():{view:from});
@@ -3278,11 +3286,11 @@ const SICON={
   reset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
 };
 const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>';
-function settingsBar({back,reset,cancel,save,del,undo,undoSlot,dirty}){
+function settingsBar({back,reset,cancel,save,del,undo,undoSlot,dirty,tools=''}){
   const btn=(icon,label,action,cls='',extra='')=>`<button type="button" class="iconButton ${cls}" aria-label="${label}" title="${label}" onclick="${action}"${extra}>${icon}</button>`;
   const hist=undo==='weight'?weightHist:undo==='form'?formHist:setUndo,fn=undo==='weight'?['weightUndo()','weightRedo()']:undo==='form'?['formUndo()','formRedo()']:['settingsUndo()','settingsRedo()'];
   const undoBtns=undo?`<div class="recordToolbar">${btn(UNDO_ICON,'復原',fn[0],'',hist.past.length?' id="setUndoBtn"':' id="setUndoBtn" disabled')}${btn(UNDO_ICON.replace('<path','<path transform="translate(24 0) scale(-1 1)"'),'重做',fn[1],'',hist.future.length?' id="setRedoBtn"':' id="setRedoBtn" disabled')}</div>`:'';
-  return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty===undefined?'ready':dirty?'dirty':'')+(dirty&&saveWarn?' warn':''),dirty===false?' disabled':''):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
+  return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${tools}${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty===undefined?'ready':dirty?'dirty':'')+(dirty&&saveWarn?' warn':''),dirty===false?' disabled':''):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
 }
 let setUndo={past:[],future:[],last:0,key:''};
 function resetSettingsUndo(){setUndo={past:[],future:[],last:0,key:''}}
