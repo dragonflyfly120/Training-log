@@ -637,12 +637,12 @@ header.modeHeader{display:block}
 .modeBar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:calc(-20px - env(safe-area-inset-top)) -18px 4px;padding:calc(10px + env(safe-area-inset-top)) 18px 16px;background:linear-gradient(180deg,rgba(11,11,13,.42),rgba(11,11,13,.12));-webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.05);backdrop-filter:blur(22px) saturate(190%) brightness(1.05);-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent);mask-image:linear-gradient(180deg,#000 76%,transparent)}
 .modeSwitch{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14),inset 0 0 0 .5px rgba(255,255,255,.06);flex:none}
 .modeSwitch button{position:relative;z-index:1;width:auto!important;min-height:32px;padding:0 16px;border-radius:999px;background:transparent!important;color:var(--muted);font-size:13.5px;font-weight:650;box-shadow:none}
-.modeSwitch button.on{color:var(--txt)}
+.modeSwitch button.on{color:#111214}
 .modeSwitch.isEdit button.on{color:#111214}
-.modeSwitch i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:color-mix(in srgb,var(--gym,#888) 30%,#2e2e34);box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.8,.2,1),background-color .25s}
+.modeSwitch i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--gym,var(--accent));box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.8,.2,1),background-color .25s}
 .modeSwitch.isEdit i{transform:translateX(100%);background:var(--gym,var(--accent));box-shadow:0 0 14px -2px color-mix(in srgb,var(--gym,#888) 70%,transparent)}
-@keyframes modeToEdit{from{transform:translateX(0);background:color-mix(in srgb,var(--gym,#888) 30%,#2e2e34)}}
-@keyframes modeToPreview{from{transform:translateX(100%);background:var(--gym,#888)}}
+@keyframes modeToEdit{from{transform:translateX(0)}}
+@keyframes modeToPreview{from{transform:translateX(100%)}}
 .modeSwitch.animEdit i{animation:modeToEdit .28s cubic-bezier(.2,.8,.2,1)}
 .modeSwitch.animPreview i{animation:modeToPreview .28s cubic-bezier(.2,.8,.2,1)}
 .headTools{display:flex;align-items:center;gap:6px;min-width:0}
@@ -654,7 +654,7 @@ header.modeHeader{display:block}
 .headTools .recordToolbar .iconButton{color:color-mix(in srgb,var(--gym,#888) 75%,#fff)}
 .headTools .saveBtn{position:relative}
 .headTools .saveBtn.dirty{background:var(--gym,var(--accent))!important;color:#111214;box-shadow:0 0 14px -3px color-mix(in srgb,var(--gym,#888) 80%,transparent)}
-.headTools .saveBtn.dirty::after{content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px #0b0b0d}
+.headTools .saveBtn.dirty.warn::after{content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px #0b0b0d}
 .headTools .recordToolbar .iconButton:disabled{color:var(--muted);opacity:.45}
 .headTools .iconButton.danger{color:var(--danger);background:rgba(255,105,97,.12)!important}
 .headTools button.small{width:auto!important}
@@ -714,6 +714,15 @@ header.modeHeader{display:block}
 .checkRow span{display:flex;flex-direction:column;gap:2px}
 .checkRow b{color:var(--txt);font-size:15px;font-weight:650}
 .checkRow small{font-size:12px;color:var(--muted)}
+.timeEdit{display:flex;flex-direction:column;gap:10px}
+.timeRow{display:grid!important;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:10px;margin:0!important}
+.timeRow>span:first-child{font-size:14px;color:var(--muted);font-weight:600}
+.timeRow input[type=time]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left;min-height:46px;margin:0}
+.timeRow input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
+.durIn{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.durIn input{width:100%;min-width:0;min-height:46px;margin:0;text-align:center}
+.durIn small{font-size:13px;color:var(--muted)}
+.timeHint{margin:2px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
 .timeEditFoot{margin-top:10px;align-items:center;font-size:14px;color:var(--muted)}
 .timeEditFoot b{color:var(--txt);margin-left:4px}
 .timeEditFoot button{width:auto!important}
@@ -746,7 +755,7 @@ header.modeHeader{display:block}
 .activeWorkout button.activeGo:not(:disabled){margin-top:14px;background:var(--gym)!important;color:#111214!important;box-shadow:0 8px 22px -10px color-mix(in srgb,var(--gym) 70%,transparent)!important}
 .modeBar>.barLead>.iconButton,.modeBar>.iconButton{display:grid;place-items:center;width:38px!important;min-height:38px;padding:0;border-radius:12px;background:rgba(255,255,255,.09)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.16);color:var(--txt);flex:none}
 .barLead .backBtn svg{width:22px;height:22px}
-#app.trainingPage .headTools .iconButton:not(.danger):not(.saveBtn.dirty):not(:disabled),#app.trainingPage .modeBar .backBtn{color:color-mix(in srgb,var(--gym) 80%,#fff)!important;background:color-mix(in srgb,var(--gym) 16%,rgba(255,255,255,.05))!important}
+#app.trainingPage .headTools .iconButton:not(.danger):not(.saveBtn):not(:disabled),#app.trainingPage .modeBar>.backBtn{color:color-mix(in srgb,var(--gym) 80%,#fff)!important;background:color-mix(in srgb,var(--gym) 16%,rgba(255,255,255,.05))!important}
 #app.trainingPage .fillLast,#app.trainingPage .entrySheetHead button{background:color-mix(in srgb,var(--gym) 20%,transparent)!important;color:color-mix(in srgb,var(--gym) 82%,#fff)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--gym) 40%,transparent)!important}
 .settingsBar>.iconButton{display:grid;place-items:center;width:38px!important;min-height:38px;padding:0;border-radius:12px;background:rgba(255,255,255,.09)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.16);color:var(--txt);flex:none}
 .settingsBar .backBtn svg{width:22px;height:22px}
@@ -1633,7 +1642,7 @@ function formRedo(){trackFormHist();if(!formHist.future.length)return;formHist.p
 let formHistTimer=0;
 document.getElementById('app').addEventListener('input',()=>{if(!FORM_TABS.includes(tab))return;clearTimeout(formHistTimer);formHistTimer=setTimeout(trackFormHist,500)});
 document.getElementById('app').addEventListener('change',()=>{if(FORM_TABS.includes(tab))setTimeout(trackFormHist)});
-function trackEditSession(){if(tab!==undoLastTab){formHist.tab='';if(tab==='work'&&!historyWork&&db.active)liveCheckpoint={id:db.active.id,...workoutEditCheckpoint(db.active)}}if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
+function trackEditSession(){if(tab!==undoLastTab){saveWarn=false;formHist.tab='';if(tab==='work'&&!historyWork&&db.active)liveCheckpoint={id:db.active.id,...workoutEditCheckpoint(db.active)}}if(tab!==undoLastTab){undoSince=Date.now();if(!['colors','slogans','equipment'].includes(tab)||!['colors','slogans','equipment'].includes(undoLastTab))resetSettingsUndo()}if(tab!==undoLastTab&&tab!=='bodyWeight')weightHist={past:[],future:[]};undoLastTab=tab}
 function pendingDeletion(undo){
   const sessionId=tab==='summary'?summaryId:tab==='work'?workSession()?.id:tab==='exerciseEdit'?exerciseEditContext?.sessionId:null;
   if(!sessionId)return;
@@ -1706,13 +1715,13 @@ function logDeletion(session,details){
   return saveDeletionChange({sessionId:session.id,expiresAt:Date.now()+DELETE_RETENTION_MS,...details},'new');
 }
 function workoutState(session){
-  return {sets:session.sets,order:session.exerciseOrder??null,time:{startedAt:session.startedAt??null,endedAt:session.endedAt??null,timed:session.timed??null}};
+  return {sets:session.sets,order:session.exerciseOrder??null,time:{startedAt:session.startedAt??null,endedAt:session.endedAt??null,timed:session.timed??null,durationMs:session.durationMs??null}};
 }
 function applyWorkoutState(session,state){
   session.sets=clone(state.sets);
   if(state.order===null)delete session.exerciseOrder;
   else session.exerciseOrder=clone(state.order);
-  if(state.time)for(const key of ['startedAt','endedAt','timed']){if(state.time[key]==null)delete session[key];else session[key]=state.time[key]}
+  if(state.time)for(const key of ['startedAt','endedAt','timed','durationMs']){if(state.time[key]==null)delete session[key];else session[key]=state.time[key]}
 }
 function timeInputValue(ms){if(!ms)return '';const d=new Date(ms);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 function setWorkTime(kind,value){
@@ -1726,6 +1735,8 @@ function setWorkTime(kind,value){
     time[kind==='start'?'startedAt':'endedAt']=ms;
     if(kind==='start'&&time.endedAt&&time.endedAt<=ms)time.endedAt+=86400000;
     time.timed=null;
+    if(time.startedAt&&time.endedAt)time.durationMs=null;
+    else if(time.durationMs){if(kind==='start')time.endedAt=ms+time.durationMs;else{time.startedAt=ms-time.durationMs}time.durationMs=null}
   }
   if(sameRecord(before.time,time))return;
   if(logDeletion(session,{beforeState:clone(before),afterState:{...clone(before),time}}))render();
@@ -1733,11 +1744,29 @@ function setWorkTime(kind,value){
 function clearWorkTime(){
   const session=workSession();if(!session)return;
   const before=workoutState(session);
-  if(logDeletion(session,{beforeState:clone(before),afterState:{...clone(before),time:{startedAt:null,endedAt:null,timed:false}}}))render();
+  if(logDeletion(session,{beforeState:clone(before),afterState:{...clone(before),time:{startedAt:null,endedAt:null,timed:false,durationMs:null}}}))render();
+}
+function setWorkDuration(){
+  const session=workSession();if(!session)return;
+  const h=num($('durH').value),m=num($('durM').value),ms=Math.round((h*60+m)*60000);
+  const before=workoutState(session),time={...before.time};
+  if(!ms){time.durationMs=null}
+  else if(time.startedAt){time.endedAt=time.startedAt+ms;time.durationMs=null}
+  else if(time.endedAt){time.startedAt=time.endedAt-ms;time.durationMs=null}
+  else time.durationMs=ms;
+  time.timed=null;
+  if(sameRecord(before.time,time))return;
+  if(logDeletion(session,{beforeState:clone(before),afterState:{...clone(before),time}}))render();
 }
 function timeEditor(session){
-  const t=sessionTiming(session);
-  return `<h2 class="sectionTitle">訓練時間</h2><section class="panel timeEdit"><div class="grid">${field('開始',`<input type="time" value="${timeInputValue(session.startedAt)}" onchange="setWorkTime('start',this.value)">`)}${field('結束',`<input type="time" value="${timeInputValue(session.endedAt)}" onchange="setWorkTime('end',this.value)">`)}</div><div class="row between timeEditFoot"><span>總時間 <b>${t&&session.endedAt?durationText(t.ms):'無紀錄'}</b></span>${session.startedAt||session.endedAt?'<button type="button" class="small secondary" onclick="clearWorkTime()">清除時間</button>':''}</div></section>`;
+  const t=sessionTiming(session),mins=t?Math.round(t.ms/60000):null;
+  const any=session.startedAt||session.endedAt||session.durationMs;
+  return `<div class="sectionHead"><h2 class="sectionTitle">訓練時間</h2>${any?'<button type="button" class="small gymBtn" onclick="clearWorkTime()">清除時間</button>':''}</div><section class="panel timeEdit">
+    <label class="timeRow"><span>開始</span><input type="time" value="${timeInputValue(session.startedAt)}" onchange="setWorkTime('start',this.value)"></label>
+    <label class="timeRow"><span>結束</span><input type="time" value="${timeInputValue(session.endedAt)}" onchange="setWorkTime('end',this.value)"></label>
+    <div class="timeRow"><span>時長</span><span class="durIn"><input id="durH" type="number" inputmode="numeric" min="0" placeholder="0" value="${mins!=null?Math.floor(mins/60):''}" onchange="setWorkDuration()"><small>小時</small><input id="durM" type="number" inputmode="numeric" min="0" max="59" placeholder="0" value="${mins!=null?mins%60:''}" onchange="setWorkDuration()"><small>分</small></span></div>
+    <p class="timeHint">填開始和結束會自動算時長；填開始（或結束）和時長會自動算出另一個時間；也可以只填時長。</p>
+  </section>`;
 }
 function recordWorkoutChange(session,sets,order=session.exerciseOrder??null){
   const before=workoutState(session);
@@ -2047,7 +2076,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.71，重新載入 App">V0.9.71 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V0.9.72，重新載入 App">V0.9.72 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2173,6 +2202,7 @@ function exerciseEditDirty(){
 function saveExerciseEdit(){const session=exerciseEditSession();if(!session)return;Object.assign(exerciseEditContext,workoutEditCheckpoint(session));if(historyWork?.id===session.id)Object.assign(historyWork,workoutEditCheckpoint(session));if(!persist()){alert(err);return}toast('已儲存');render()}
 function backFromExerciseEdit(){
   if(!exerciseEditDirty()){closeExerciseEdit();return}
+  flagUnsaved();
   unsavedDialog('這個動作的變更還沒儲存，要先儲存再離開嗎？',()=>{saveExerciseEdit();closeExerciseEdit()},()=>{if(discardWorkoutEdits(exerciseEditSession(),exerciseEditContext,'',false,false))closeExerciseEdit()});
 }
 function cancelExerciseEdit(){
@@ -2419,7 +2449,7 @@ function openEntryForm(){
   entryFormOpen=true;
   details.scrollIntoView({block:'start'});
 }
-function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();const dirty=workDirty();return `<div class="modeBar isEdit" style="--gym:${esc(preferredColor('gyms',a.gym))}">${modeSwitch('edit')}<div class="headTools" id="headTools"><button type="button" class="iconButton saveBtn ${dirty?'dirty':''}" aria-label="${dirty?'儲存（有未儲存的變更）':'儲存'}" title="儲存" onclick="saveWork()">${ICON.save}</button><button type="button" class="iconButton" aria-label="取消變更" title="取消" onclick="cancelWork()">${ICON.cancel}</button><button type="button" class="iconButton danger" aria-label="刪除整次訓練" title="刪除" onclick="deleteWork()">${ICON.trash}</button></div></div><header class="modeHeader"><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(a.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',a.gym))}">${esc(a.gym)}</span>${historyWork?'':liveBadge(a)}</p></div></header><dialog id="modeDialog" class="actionDialog" aria-labelledby="modeDialogTitle"><h2 id="modeDialogTitle">還沒儲存</h2><p class="muted">這次的變更還沒儲存，要先儲存再切到預覽嗎？</p><div class="stack"><button class="primary" onclick="this.closest('dialog').close();saveWork(true)">儲存並預覽</button><button class="danger" onclick="this.closest('dialog').close();discardAndPreview()">不儲存，放棄變更</button><form method="dialog"><button class="secondary">繼續編輯</button></form></div></dialog>${a.sets.length?'<h2 class="sectionTitle">總覽</h2>'+summaryOverview(a,partStats(a,group(a))).replace('class="panel summaryOverview"','class="panel summaryOverview workOverview"'):''}${historyWork?timeEditor(a):''}<details id="entryForm" class="panel entryDisclosure entrySheet" ${entryFormOpen||!a.sets.length?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary hidden><span>下一組</span></summary><div class="entrySheetHead"><h2>下一組</h2>${a.sets.length?'<button type="button" class="small" onclick="closeEntryForm()">收起</button>':''}</div><div class="field">${workoutExerciseFields(s)}</div>
+function work(){let a=workSession();if(!a)return home();let s=sel();s.gym=a.gym;ensureSelection();let d=draft();const dirty=workDirty();return `<div class="modeBar isEdit" style="--gym:${esc(preferredColor('gyms',a.gym))}">${modeSwitch('edit')}<div class="headTools" id="headTools"><button type="button" class="iconButton saveBtn ${dirty?'dirty':''} ${dirty&&saveWarn?'warn':''}" aria-label="${dirty?'儲存（有未儲存的變更）':'儲存'}" title="儲存" onclick="saveWork()">${ICON.save}</button><button type="button" class="iconButton" aria-label="取消變更" title="取消" onclick="cancelWork()">${ICON.cancel}</button><button type="button" class="iconButton danger" aria-label="刪除整次訓練" title="刪除" onclick="deleteWork()">${ICON.trash}</button></div></div><header class="modeHeader"><div><h1>訓練</h1><p class="summaryMeta"><span>${esc(dispDate(a.date,true))}</span><span class="gymChip" style="--gym:${esc(preferredColor('gyms',a.gym))}">${esc(a.gym)}</span>${historyWork?'':liveBadge(a)}</p></div></header><dialog id="modeDialog" class="actionDialog" aria-labelledby="modeDialogTitle"><h2 id="modeDialogTitle">還沒儲存</h2><p class="muted">這次的變更還沒儲存，要先儲存再切到預覽嗎？</p><div class="stack"><button class="primary" onclick="this.closest('dialog').close();saveWork(true)">儲存並預覽</button><button class="danger" onclick="this.closest('dialog').close();discardAndPreview()">不儲存，放棄變更</button><form method="dialog"><button class="secondary">繼續編輯</button></form></div></dialog>${a.sets.length?'<h2 class="sectionTitle">總覽</h2>'+summaryOverview(a,partStats(a,group(a))).replace('class="panel summaryOverview"','class="panel summaryOverview workOverview"'):''}${historyWork?timeEditor(a):''}<details id="entryForm" class="panel entryDisclosure entrySheet" ${entryFormOpen||!a.sets.length?'open':''} ontoggle="if(this.isConnected)entryFormOpen=this.open"><summary hidden><span>下一組</span></summary><div class="entrySheetHead"><h2>下一組</h2>${a.sets.length?'<button type="button" class="small" onclick="closeEntryForm()">收起</button>':''}</div><div class="field">${workoutExerciseFields(s)}</div>
 ${s.exercise?`${editor(d)}<div class="field"><button class="primary" onclick="saveSet()">${d.entries[0]?.cardio?'儲存有氧':'儲存這一組'}</button></div>`:`<p class="muted">${s.pendingFamily?'請先選擇器材／變體。':'此部位尚無器材。'}</p>`}</details>${recordBlocks(a)}${historyWork||!a.sets.length?'':'<button class="primary" onclick="finish()">結束訓練</button>'}`}
 function group(s,indices=null){
   const groups=new Map();
@@ -2630,11 +2660,11 @@ function liveBadge(session){
   return `<span class="liveDot">進行中${t?`<b class="liveClock" data-live-since="${t.start}" data-live-fmt="clock">${liveClock(t.ms)}</b>`:''}</span>`;
 }
 function sessionTiming(session){
-  if(session.timed===false&&!session.startedAt)return null;
+  if(session.timed===false&&!session.startedAt&&!session.durationMs)return null;
   const start=session.startedAt||Math.min(...session.sets.map(x=>x.at||Infinity));
-  if(!Number.isFinite(start))return null;
+  if(!Number.isFinite(start))return session.durationMs?{start:null,end:null,ms:session.durationMs,lastSet:null,live:false}:null;
   const lastSet=Math.max(0,...session.sets.map(x=>x.at||0));
-  const end=session.endedAt||(session===db.active?Date.now():lastSet||null);
+  const end=session.endedAt||(session===db.active?Date.now():session.durationMs?start+session.durationMs:lastSet||null);
   if(!end||end<start)return null;
   return {start,end,ms:end-start,lastSet:lastSet||null,live:session===db.active&&!session.endedAt};
 }
@@ -2715,7 +2745,8 @@ function toEdit(){
   const session=currentSummary();if(!session)return;
   withModeAnim('animEdit',()=>session===db.active?show('work'):reopen());
 }
-let liveCheckpoint=null;
+let liveCheckpoint=null,saveWarn=false;
+function flagUnsaved(){saveWarn=true;document.querySelectorAll('.saveBtn.dirty').forEach(b=>b.classList.add('warn'))}
 function commitCheckpoint(session){
   if(!session)return;
   if(historyWork?.id===session.id)Object.assign(historyWork,workoutEditCheckpoint(session));
@@ -2735,7 +2766,7 @@ function cancelWork(){
 }
 function toPreview(){
   const session=workSession();if(!session)return;
-  if(workDirty()){$('modeDialog').showModal();return}
+  if(workDirty()){flagUnsaved();$('modeDialog').showModal();return}
   if(!historyWork){withModeAnim('animPreview',()=>displaySummary(session.id,{view:'work'}));return}
   withModeAnim('animPreview',()=>closeHistoryWork());
 }
@@ -2744,7 +2775,7 @@ function saveWork(thenPreview=false){
   if(historyWork)Object.assign(historyWork,workoutEditCheckpoint(session));
   else if(liveCheckpoint?.id===session.id)Object.assign(liveCheckpoint,workoutEditCheckpoint(session));
   if(!persist()){alert(err);return}
-  toast('已儲存');
+  toast('已儲存');saveWarn=false;
   if(!thenPreview)render();
   if(thenPreview)withModeAnim('animPreview',()=>historyWork?closeHistoryWork():displaySummary(session.id,{view:'work'}));
 }
@@ -2977,7 +3008,7 @@ function warnOnSettingsUnload(event){
   event.preventDefault();
   event.returnValue='';
 }
-function refreshSettingsDirty(){const b=document.querySelector('.settingsBar .saveBtn');if(b)b.classList.toggle('dirty',settingsChanged());const u=$('setUndoBtn'),r=$('setRedoBtn');if(u)u.disabled=!setUndo.past.length;if(r)r.disabled=!setUndo.future.length}
+function refreshSettingsDirty(){const b=document.querySelector('.settingsBar .saveBtn');if(b){const d=settingsChanged();b.classList.toggle('dirty',d);b.classList.toggle('warn',d&&saveWarn)}const u=$('setUndoBtn'),r=$('setRedoBtn');if(u)u.disabled=!setUndo.past.length;if(r)r.disabled=!setUndo.future.length}
 function watchSettingsChanges(){setTimeout(refreshSettingsDirty);
   if(settingsChanged())window.addEventListener('beforeunload',warnOnSettingsUnload);
   else window.removeEventListener('beforeunload',warnOnSettingsUnload);
@@ -2995,7 +3026,7 @@ function clearSettingsDrafts(){
   applyTheme();
 }
 function discardSettingsChanges(){
-  if(settingsChanged()&&!confirm('設定尚未儲存。確定放棄變更並離開？'))return false;
+  if(settingsChanged()){flagUnsaved();if(!confirm('設定尚未儲存。確定放棄變更並離開？'))return false}
   clearSettingsDrafts();
   return true;
 }
@@ -3168,7 +3199,7 @@ body{background:#f2f2f7!important}
 .setType{background:color-mix(in srgb,var(--type-text,#888) 55%,#fff)!important;color:#1c1c1e!important}
 .homeCard,.summaryOverview,.activeWorkout{background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 70%,transparent),transparent 66%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 30%,#fff),#fff 80%)!important}
 #app.trainingPage .gymBtn,#app.trainingPage .fillLast,#app.trainingPage .entrySheetHead button{background:color-mix(in srgb,var(--gym) 62%,#fff)!important;color:#1c1c1e!important}
-#app.trainingPage .headTools .iconButton:not(.danger):not(.saveBtn.dirty):not(:disabled),#app.trainingPage .modeBar .backBtn{background:color-mix(in srgb,var(--gym) 40%,#fff)!important;color:#1c1c1e!important}
+#app.trainingPage .headTools .iconButton:not(.danger):not(.saveBtn):not(:disabled),#app.trainingPage .modeBar>.backBtn{background:color-mix(in srgb,var(--gym) 40%,#fff)!important;color:#1c1c1e!important}
 `;
 }
 function applyLook(){
@@ -3233,7 +3264,7 @@ function settingsBar({back,reset,cancel,save,del,undo,undoSlot,dirty=false}){
   const btn=(icon,label,action,cls='',extra='')=>`<button type="button" class="iconButton ${cls}" aria-label="${label}" title="${label}" onclick="${action}"${extra}>${icon}</button>`;
   const hist=undo==='weight'?weightHist:undo==='form'?formHist:setUndo,fn=undo==='weight'?['weightUndo()','weightRedo()']:undo==='form'?['formUndo()','formRedo()']:['settingsUndo()','settingsRedo()'];
   const undoBtns=undo?`<div class="recordToolbar">${btn(UNDO_ICON,'復原',fn[0],'',hist.past.length?' id="setUndoBtn"':' id="setUndoBtn" disabled')}${btn(UNDO_ICON.replace('<path','<path transform="translate(24 0) scale(-1 1)"'),'重做',fn[1],'',hist.future.length?' id="setRedoBtn"':' id="setRedoBtn" disabled')}</div>`:'';
-  return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty?'dirty':'')):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
+  return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty?'dirty':'')+(dirty&&saveWarn?' warn':'')):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
 }
 let setUndo={past:[],future:[],last:0,key:''};
 function resetSettingsUndo(){setUndo={past:[],future:[],last:0,key:''}}
