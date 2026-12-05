@@ -1,10 +1,31 @@
 # Development notes
-- Keep mobile-first Traditional Chinese UI. User wants iterative development; avoid unnecessary features.
-- Core hierarchy gym → body part → exercise; independent stable exercise IDs by gym; remember current choices. Initial library from user (34 names per gym).
-- Date only, no start/end times or duration. Default working set and kg; all initial base/load values zero, total automatically calculated. Support side vs total, with other unit displayed.
-- Separate editable exercise defaults from historical set snapshots. Preserve data across updates; add version migration when schema changes. Never silently reset existing user data during a migration.
-- Summary must show all actual weights, counts by weight, and individual sets, preserving supersets and drop stages. No invented reps or weights. Keep TXT export and JSON backup.
-- Current implementation static index.html, manifest, service worker. Test with browser after edits; bump service worker cache version as needed.
-- Default summary compact: exercise, actual weight, repetitions per set. Expand for breakdown; support concise and full TXT exports. No time fields.
 
-- V0.2: home/setup/work/edit/summary/history/settings views; date and gym are fixed per session; history calendar + list; group records by stable exercise ID, newest block/set first. Separate edit buffer from new-set draft; summary supports direct edit of historical sets. Preserve v1 storage key and schema.
+## Product
+- Mobile-first PWA with a Traditional Chinese UI. The user develops iteratively: build what is asked and avoid features nobody requested.
+- Core hierarchy: gym → body part → exercise. Exercise IDs are stable and per gym. Remember the user's current choices.
+- Training page: one page with preview and edit modes.
+  - Edit-mode toolbar: undo, redo, save, cancel, delete.
+  - Save is disabled until something changes.
+  - A red dot appears only after the user tries to leave with unsaved changes.
+- Every editable screen has back / undo / redo / save / cancel icons. Undo history resets when the user leaves the screen.
+- Gym colours appear on training pages. Light, dark and auto themes are all supported; light CSS is derived from the dark CSS by `buildLightCss`.
+
+## Data
+- Data lives in localStorage key `training-log.v1`. Keep that key and stay compatible with the existing schema.
+- Never silently reset user data. When the data shape changes, add a migration.
+- Do not commit personal training data or exported JSON backups.
+- Optional timing fields:
+  - Session: `startedAt`, `endedAt`, `durationMs`, `timed:false`.
+  - Set: `at`.
+  - Missing timing data shows as 「無紀錄」.
+- Historical sets are snapshots. Editing an exercise's defaults must not rewrite history.
+- The summary shows the actual weights and reps, and keeps supersets and drop stages intact. Never invent reps or weights.
+- Keep the TXT export, the image export and the JSON backup working.
+
+## Implementation
+- Static files only: index.html (inline CSS and JS), manifest.webmanifest, sw.js, icons/.
+- Every release:
+  - Bump the version string in `home()` in index.html.
+  - Bump `CACHE` in sw.js.
+  - Test in a headless browser at 390×844, in both dark and light themes.
+- Backlog: see TODO.md.
