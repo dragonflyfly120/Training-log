@@ -8,6 +8,7 @@
   - Save is disabled until something changes.
   - A red dot appears only after the user tries to leave with unsaved changes.
 - Every editable screen has back / undo / redo / save / cancel icons. Undo history resets when the user leaves the screen.
+- A week is always Sunday to Saturday. Use `weekStart()` for every week calculation.
 - Gym colours appear on training pages. Light, dark and auto themes are all supported; light CSS is derived from the dark CSS by `buildLightCss`.
 
 ## Data

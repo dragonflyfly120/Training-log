@@ -1558,7 +1558,6 @@ function oneRMCard(){
 /* ===== weekly part sets ===== */
 let toolsWeekOffset=0;
 function isoShift(iso,days){const [y,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10)}
-function mondayOf(iso){const [y,m,d]=iso.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d));return isoShift(iso,-((t.getUTCDay()+6)%7))}
 function partSetsBetween(from,to){
   const map=new Map();
   for(const session of [...db.sessions,...(db.active?[db.active]:[])]){
@@ -1572,7 +1571,7 @@ function partSetsBetween(from,to){
 }
 function shiftToolsWeek(n){toolsWeekOffset=Math.min(0,toolsWeekOffset+n);render()}
 function weeklyCard(){
-  const start=isoShift(mondayOf(today()),toolsWeekOffset*7),end=isoShift(start,7),prevStart=isoShift(start,-7);
+  const start=isoShift(weekStart(today()),toolsWeekOffset*7),end=isoShift(start,7),prevStart=isoShift(start,-7);
   const now=partSetsBetween(start,end),prev=partSetsBetween(prevStart,start);
   const order=(db.parts||[]).filter(part=>part!=='有氧');
   const parts=[...new Set([...order,...now.keys(),...prev.keys()])].filter(part=>now.get(part)||prev.get(part));
@@ -2221,19 +2220,15 @@ function dispDate(iso,withYear=false){
 }
 function homeCounts(){
   const date=today();
-  const [year,month,day]=date.split('-').map(Number);
-  const monday=new Date(Date.UTC(year,month-1,day));
-  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
-  const weekStart=monday.toISOString().slice(0,10);
-  monday.setUTCDate(monday.getUTCDate()-7);
-  const previousWeekStart=monday.toISOString().slice(0,10);
+  const [year,month]=date.split('-').map(Number);
+  const thisWeek=weekStart(date),previousWeekStart=isoShift(thisWeek,-7);
   const monthStart=date.slice(0,7);
   const previousMonth=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7);
   const completed=db.sessions.filter(session=>session.sets.length&&session.date<=date);
   const counts=[
-    ['本週',session=>session.date>=weekStart],
+    ['本週',session=>session.date>=thisWeek],
     ['本月',session=>session.date.startsWith(monthStart)],
-    ['上週',session=>session.date>=previousWeekStart&&session.date<weekStart],
+    ['上週',session=>session.date>=previousWeekStart&&session.date<thisWeek],
     ['上月',session=>session.date.startsWith(previousMonth)],
   ];
   return `<div class="panel homeCounts">${counts.map(([label,matches])=>`<div><small>${label}</small><b>${completed.filter(matches).length}</b><span>次</span></div>`).join('')}</div>`;
@@ -2246,7 +2241,10 @@ function recentWorkouts(){
 }
 function relativeDay(iso){
   const diff=Math.round((new Date(today()+'T00:00')-new Date(iso+'T00:00'))/86400000);
-  return diff<=0?'今天':diff===1?'昨天':diff<7?`${diff} 天前`:diff<14?'上週':`${Math.floor(diff/7)} 週前`;
+  if(diff<=0)return '今天';
+  if(diff===1)return '昨天';
+  const weeks=Math.round((new Date(weekStart(today())+'T00:00')-new Date(weekStart(iso)+'T00:00'))/(7*86400000));
+  return weeks===0?`${diff} 天前`:weeks===1?'上週':`${weeks} 週前`;
 }
 function cardNames(names){return names.map(name=>`<span>${nameHTML(name)}</span>`).join('<i class="nameSep" aria-hidden="true">/</i>')}
 function homeSessionCards(ss,parent='history'){
@@ -2262,7 +2260,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.9，重新載入 App">V1.0.9 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.10，重新載入 App">V1.0.10 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
