@@ -851,9 +851,15 @@ div:has(>.cardioDur){margin-top:14px}
 .activeWorkout .liveCtl{margin:10px 0 0}
 .modeBar:has(>.liveCtl){flex-wrap:wrap;row-gap:10px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 10px),transparent)}
 .modeBar>.liveCtl{flex:1 0 100%;margin:0;grid-template-columns:1fr auto auto;align-items:center;gap:8px}
-.modeBar>.liveCtl>button{min-height:38px!important;height:38px;padding:0 14px!important;gap:6px;border-radius:12px!important;font-size:14px!important}
-.modeBar>.liveCtl .liveDot{min-width:0;height:38px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);white-space:nowrap}
+.modeBar>.liveCtl>button{min-height:38px!important;height:38px;padding:0 12px!important;gap:5px;border-radius:12px!important;font-size:14px!important}
+.modeBar>.liveCtl .liveDot{min-width:0;height:38px;padding:0 10px;gap:6px;font-size:12.5px;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);white-space:nowrap}
 .modeBar>.liveCtl .liveDot.paused{background:rgb(255 204 0 / .1)}
+.modeBar>.liveCtl .liveStack{flex:1;min-width:0;flex-direction:row;align-items:center;justify-content:space-between;gap:7px;line-height:1;white-space:nowrap}
+.modeBar>.liveCtl .liveRest{display:flex;align-items:baseline;padding-left:7px;border-left:.5px solid var(--line);font-size:12.5px}
+.modeBar>.liveCtl .liveRest b,.modeBar>.liveCtl .liveClock{margin-left:4px}
+.modeBar>.liveCtl .liveDot::before{display:none}
+.modeBar>.liveCtl>button span{display:inline}
+@media(max-width:379px){.modeBar>.liveCtl>button{padding:0 13px!important}.modeBar>.liveCtl>button span{display:none}}
 .modeBar>.liveCtl .liveClock{margin-left:4px}
 .activeWorkout[role=link]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .activeWorkout[role=link]:active{filter:brightness(1.08)}
@@ -2341,7 +2347,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.17，重新載入 App">V1.0.17 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.18，重新載入 App">V1.0.18 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2953,7 +2959,7 @@ function liveSince(t){return t.ticking?` data-live-since="${t.since}"`:''}
 const ICON_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>';
 const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>';
 const ICON_STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
-function liveControls(a,badge=false){const p=isPaused(a),w=badge?'':'訓練';return `<div class="liveCtl">${badge?liveBadge(a):''}<button type="button" class="livePause${p?' paused':''}" aria-label="${p?'恢復':'暫停'}訓練" onclick="togglePauseWorkout()">${p?ICON_PLAY+'恢復'+w:ICON_PAUSE+'暫停'+w}</button><button type="button" class="liveEnd" aria-label="結束訓練" onclick="endActiveWorkout()">${ICON_STOP}結束${w}</button></div>`}
+function liveControls(a,badge=false){const p=isPaused(a),w=badge?'':'訓練';return `<div class="liveCtl">${badge?liveBadge(a):''}<button type="button" class="livePause${p?' paused':''}" aria-label="${p?'恢復':'暫停'}訓練" onclick="togglePauseWorkout()">${p?ICON_PLAY+`<span>恢復${w}</span>`:ICON_PAUSE+`<span>暫停${w}</span>`}</button><button type="button" class="liveEnd" aria-label="結束訓練" onclick="endActiveWorkout()">${ICON_STOP}<span>結束${w}</span></button></div>`}
 function togglePauseWorkout(){
   const a=db.active;if(!a)return;
   const now=Date.now();a.pauses=a.pauses||[];
