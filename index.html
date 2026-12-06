@@ -842,14 +842,17 @@ div:has(>.cardioDur){margin-top:14px}
 .liveCtl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
 .liveCtl>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px!important;border-radius:14px!important;font-size:15px!important;font-weight:700!important;padding:0!important}
 .liveCtl svg{width:15px;height:15px;flex:none}
-.liveCtl .livePause{background:rgb(255 204 0 / .16)!important;color:rgb(255 204 0)!important;box-shadow:inset 0 0 0 .5px rgb(255 204 0 / .45)!important}
-.liveCtl .livePause.paused{background:rgb(52 199 89 / .16)!important;color:rgb(52 199 89)!important;box-shadow:inset 0 0 0 .5px rgb(52 199 89 / .45)!important}
-.liveCtl .liveEnd{background:rgb(255 69 58 / .14)!important;color:rgb(255 69 58)!important;box-shadow:inset 0 0 0 .5px rgb(255 69 58 / .45)!important}
+.liveCtl .livePause{background:rgb(255 204 0)!important;color:rgb(17 18 20)!important;box-shadow:none!important}
+.liveCtl .livePause.paused{background:var(--accent)!important;color:rgb(17 18 20)!important}
+.liveCtl .liveEnd{background:rgb(255 69 58)!important;color:rgb(255 255 255)!important;box-shadow:none!important}
+.liveStack{display:flex;flex-direction:column;line-height:1.2}
+.liveRest{font-size:11px;font-weight:600;color:var(--muted)}
+.liveRest b{margin-left:5px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums}
 .activeWorkout .liveCtl{margin:10px 0 0}
 .modeBar:has(>.liveCtl){flex-wrap:wrap;row-gap:10px;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 10px),transparent)}
 .modeBar>.liveCtl{flex:1 0 100%;margin:0;grid-template-columns:auto 1fr 1fr;align-items:center;gap:8px}
 .modeBar>.liveCtl>button{min-height:38px!important;height:38px;border-radius:12px!important;font-size:14px!important}
-.modeBar>.liveCtl .liveDot{height:38px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);white-space:nowrap}
+.modeBar>.liveCtl .liveDot{height:38px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);white-space:nowrap}
 .modeBar>.liveCtl .liveDot.paused{background:rgb(255 204 0 / .1)}
 .modeBar>.liveCtl .liveClock{margin-left:4px}
 .activeWorkout[role=link]{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -2088,10 +2091,11 @@ function deleteWorkout(inProgress){
   if(logDeletion(session,details)){
     const parent=historyWork?.parent||summaryParent;
     historyWork=null;
-    displaySummary(session.id,inProgress?{view:'setup'}:parent);
+    if(inProgress)playWorkoutEnd(session,'cancel','已取消並刪除這次訓練，24 小時內可從「最近刪除」復原');
+    else displaySummary(session.id,parent);
   }
 }
-function finish(){if(historyWork){closeHistoryWork();return}if(!db.active?.sets.length||!confirmDiscardWorkDraft())return;let d=db.active;if(d.startedAt&&!d.endedAt){const last=Math.max(0,...d.sets.map(x=>x.at||0));d.endedAt=last>d.startedAt?last:isPaused(d)?d.pauses.at(-1).from:Date.now()}finalizePauses(d);db.sessions.push(clone(d));db.active=null;db.draft=null;editId=null;persist();playWorkoutEnd(d.id)}
+function finish(){if(historyWork){closeHistoryWork();return}if(!db.active?.sets.length||!confirmDiscardWorkDraft())return;let d=db.active;if(d.startedAt&&!d.endedAt){const last=Math.max(0,...d.sets.map(x=>x.at||0));d.endedAt=last>d.startedAt?last:isPaused(d)?d.pauses.at(-1).from:Date.now()}finalizePauses(d);db.sessions.push(clone(d));db.active=null;db.draft=null;editId=null;persist();playWorkoutEnd(d,'end')}
 function optionalMetrics(e){
   return [['輔助',num(e.assist)+num(e.comp)],['RIR',e.rir]].filter(([,value])=>num(value)>0);
 }
@@ -2337,7 +2341,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.15，重新載入 App">V1.0.15 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.16，重新載入 App">V1.0.16 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2345,19 +2349,19 @@ function endActiveWorkout(){
   finish();
 }
 function activeWorkoutCard(){
-  const ending=!db.active&&endingId?db.sessions.find(session=>session.id===endingId):null;
+  const ending=!db.active&&endingSnap?endingSnap.session:null;
   const a=db.active||ending;
   if(!a)return `<section><h2>進行中的訓練</h2><div class="panel noActive"><p>目前沒有進行中的訓練</p><button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button></div></section>`;
   const state=ending?'ended':isPaused(a)?'paused':'running';
   const phase=(state==='paused'?a.pauses.at(-1).from:Date.now())%3600000;
-  const lamp={running:'進行中',paused:'已暫停',ended:'已結束'}[state];
-  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout ${state}"${ending?'':` role="link" tabindex="0" aria-label="進入訓練頁" onclick="if(!event.target.closest('button'))show('work')" onkeydown="if(event.key==='Enter'&&event.target===this)show('work')"`} style="--gym:${esc(preferredColor('gyms',a.gym))};--phase:-${phase}ms"><div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="activeTop"><span class="liveLamp">${lamp}</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p>${(()=>{const t=sessionTiming(a);if(!t)return '';return `<div class="activeTime"><span><small>${ending?'總時間':'已訓練'}</small><b${liveSince(t)}>${liveText(t.ms)}</b></span>${t.lastSet&&!ending?`<span><small>最後一組</small><b data-live-since="${t.lastSet}">${liveText(Date.now()-t.lastSet)}</b><small>前</small></span>`:''}</div>`})()}${ending?'<p class="endedNote">已儲存訓練，移到最近訓練</p>':liveControls(a)}</div></section>`;
+  const lamp={running:'進行中',paused:'已暫停',ended:endingSnap?.kind==='cancel'?'已取消':'已結束'}[state];
+  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout ${state}"${ending?'':` role="link" tabindex="0" aria-label="進入訓練頁" onclick="if(!event.target.closest('button'))show('work')" onkeydown="if(event.key==='Enter'&&event.target===this)show('work')"`} style="--gym:${esc(preferredColor('gyms',a.gym))};--phase:-${phase}ms"><div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="activeTop"><span class="liveLamp">${lamp}</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p>${(()=>{const t=sessionTiming(a);if(!t)return '';return `<div class="activeTime"><span><small>${ending?'總時間':'已訓練'}</small><b${liveSince(t)}>${liveText(t.ms)}</b></span>${(r=>r&&!ending?`<span><small>已休息</small><b${r.ticking?` data-live-since="${r.since}"`:''}>${liveText(r.ms)}</b></span>`:'')(restTiming(a))}</div>`})()}${ending?`<p class="endedNote">${esc(endingSnap.note)}</p>`:liveControls(a)}</div></section>`;
 }
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 let startTimed=true;
 function setup(){return `<header><div><div class="eyebrow">NEW WORKOUT</div><h1>新增訓練</h1></div></header><div class="panel stack">${field('訓練日期',`<input class="dateInput" type="date" value="${esc(startDate)}" onchange="startDate=this.value">`)}${field('健身房',`<select onchange="startGym=this.value">${options(db.gyms,startGym)}</select>`)}<label class="checkRow"><input type="checkbox" ${startTimed?'checked':''} onchange="startTimed=this.checked"><span><b>計時這次訓練</b><small>記錄訓練總時間與每組時間</small></span></label><button class="primary" onclick="startWorkout()">開始訓練 →</button>${err?`<p class="error">${esc(err)}</p>`:''}</div>`}
 function startWorkout(){if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!db.gyms.includes(startGym)){err='請選擇有效日期與健身房。';render();return}if(db.active){show('work');return}sel().gym=startGym;delete sel().pendingFamily;sel().exercise=sel().remember[startGym+'|'+sel().part]||'';ensureSelection();db.active={id:uid(),date:startDate,gym:startGym,sets:[],...(startTimed?{startedAt:Date.now()}:{timed:false})};startTimed=true;db.draft=blankDraft();persist();show('work')}
-function discardEmpty(){if(db.active?.sets.length||!confirm('取消這次尚未記錄的訓練？'))return;db.active=null;db.draft=null;persist();show('home')}
+function discardEmpty(){const a=db.active;if(!a||a.sets.length||!confirm('取消這次尚未記錄的訓練？'))return;db.active=null;db.draft=null;persist();playWorkoutEnd(a,'cancel')}
 function partLabel(part){return `<span class="partLabel" data-part="${esc(part)}"${colorStyle('parts',part,'part')}>${esc(part)}</span>`}
 function partsFor(s){return [...new Set(s.sets.flatMap(t=>t.entries.map(e=>e.part)).filter(Boolean))]}
 function setDescription(session,index){
@@ -2921,8 +2925,15 @@ function partStats(session,groups){
   return [...parts.values()];
 }
 function liveBadge(session){
-  const t=sessionTiming(session),p=isPaused(session);
-  return `<span class="liveDot${p?' paused':''}">${p?'已暫停':'進行中'}${t?`<b class="liveClock"${liveSince(t)} data-live-fmt="clock">${liveClock(t.ms)}</b>`:''}</span>`;
+  const t=sessionTiming(session),p=isPaused(session),r=restTiming(session);
+  return `<span class="liveDot${p?' paused':''}"><span class="liveStack"><span>${p?'已暫停':'進行中'}${t?`<b class="liveClock"${liveSince(t)} data-live-fmt="clock">${liveClock(t.ms)}</b>`:''}</span>${r?`<span class="liveRest">已休息<b${r.ticking?` data-live-since="${r.since}"`:''} data-live-fmt="clock">${liveClock(r.ms)}</b></span>`:''}</span></span>`;
+}
+/* Rest since the last saved set; time spent paused does not count. */
+function restTiming(session){
+  const last=Math.max(0,...session.sets.map(x=>x.at||0));
+  if(!last||session!==db.active)return null;
+  const paused=isPaused(session),end=Math.max(last,paused?session.pauses.at(-1).from:Date.now()),off=pauseTotal(session,last,end);
+  return {ms:Math.max(0,end-last-off),since:last+off,ticking:!paused};
 }
 /* Pauses: the live workout keeps {from,to} intervals; finishing turns them into pausedMs. */
 function isPaused(session){const p=session?.pauses?.at(-1);return !!p&&p.to==null}
@@ -2956,13 +2967,17 @@ function finalizePauses(d){
   if(d.startedAt&&d.endedAt){const ms=pauseTotal(d,d.startedAt,d.endedAt);if(ms>0)d.pausedMs=ms}
   delete d.pauses;
 }
-let endingId=null,freshId=null,endTimer=null;
-function playWorkoutEnd(id){
-  clearTimeout(endTimer);endingId=id;freshId=null;
-  show('home');toast('已儲存訓練');
+let endingId=null,endingSnap=null,freshId=null,endTimer=null;
+/* kind 'end' = saved to history; 'cancel' = discarded. Same fade-out, different wording. */
+function playWorkoutEnd(session,kind='end',note=''){
+  clearTimeout(endTimer);
+  const snap=clone(session);
+  if(kind!=='end'){if(snap.startedAt&&!snap.endedAt)snap.endedAt=isPaused(snap)?snap.pauses.at(-1).from:Date.now();finalizePauses(snap)}
+  endingSnap={session:snap,kind,note:note||(kind==='end'?'已儲存訓練，移到最近訓練':'已取消訓練，不會存進紀錄')};endingId=session.id;freshId=null;
+  show('home');toast(kind==='end'?'已儲存訓練':'已取消訓練');
   endTimer=setTimeout(()=>{
     document.querySelector('.activeWorkout.ended')?.classList.add('fadeAway');
-    endTimer=setTimeout(()=>{endingId=null;freshId=id;if(tab==='home')render();endTimer=setTimeout(()=>{freshId=null},1500)},750);
+    endTimer=setTimeout(()=>{endingId=null;endingSnap=null;freshId=kind==='end'?session.id:null;if(tab==='home')render();endTimer=setTimeout(()=>{freshId=null},1500)},750);
   },3000);
 }
 function durationHTML(ms){
