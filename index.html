@@ -855,9 +855,9 @@ div:has(>.cardioDur){margin-top:14px}
 .modeBar>.liveCtl .liveDot{min-width:0;height:38px;padding:0 10px;gap:6px;font-size:12.5px;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);white-space:nowrap}
 .modeBar>.liveCtl .liveDot.paused{background:rgb(255 204 0 / .1)}
 .modeBar>.liveCtl .liveStack{flex:1;min-width:0;flex-direction:row;align-items:center;justify-content:space-between;gap:7px;line-height:1;white-space:nowrap}
-.modeBar>.liveCtl .liveRest{display:flex;align-items:baseline;padding-left:7px;border-left:.5px solid var(--line);font-size:12.5px}
+.modeBar>.liveCtl .liveRest{display:flex;align-items:baseline;padding-left:7px;border-left:.5px solid var(--line);font-size:inherit}
 .modeBar>.liveCtl .liveRest b,.modeBar>.liveCtl .liveClock{margin-left:4px}
-.modeBar>.liveCtl .liveDot::before{display:none}
+.modeBar>.liveCtl .liveDot::before{flex:none}
 .modeBar>.liveCtl>button span{display:inline}
 @media(max-width:379px){.modeBar>.liveCtl>button{padding:0 13px!important}.modeBar>.liveCtl>button span{display:none}}
 .modeBar>.liveCtl .liveClock{margin-left:4px}
@@ -2347,7 +2347,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.18，重新載入 App">V1.0.18 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.19，重新載入 App">V1.0.19 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2994,8 +2994,15 @@ function durationText(ms){const m=Math.max(0,Math.round(ms/60000));return m<60?`
 function liveParts(ms){const t=Math.max(0,Math.floor(ms/1000));return [Math.floor(t/3600),Math.floor(t%3600/60),t%60]}
 function liveText(ms){const [h,m,sec]=liveParts(ms);return h?`${h} 小時 ${m} 分 ${sec} 秒`:m?`${m} 分 ${sec} 秒`:`${sec} 秒`}
 function liveClock(ms){const [h,m,sec]=liveParts(ms),p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(sec)}`:`${m}:${p(sec)}`}
+/* Shrink the toolbar status text when long times (e.g. 10:11:11) would not fit. */
+function fitLiveBadge(){
+  document.querySelectorAll('.modeBar>.liveCtl .liveDot').forEach(el=>{
+    let size=12.5;el.style.fontSize='';
+    while(el.scrollWidth>el.clientWidth+.5&&size>9){size-=.5;el.style.fontSize=size+'px'}
+  });
+}
 function tickLive(){document.querySelectorAll('[data-live-since]').forEach(el=>{const ms=Date.now()-Number(el.dataset.liveSince);if(el.dataset.liveFmt==='hm'){const html=durationHTML(ms);if(el.innerHTML!==html)el.innerHTML=html}else el.textContent=el.dataset.liveFmt==='clock'?liveClock(ms):liveText(ms)})}
-setInterval(tickLive,1000);
+setInterval(()=>{tickLive();fitLiveBadge()},1000);
 function summaryOverview(session,parts){
   const working=session.sets.filter(set=>set.type!=='暖身組'&&!set.entries.every(e=>e.cardio));
   const entries=working.flatMap(set=>set.entries.filter(e=>!e.cardio));
@@ -3873,7 +3880,7 @@ function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();app
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();initWheels();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
+nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();initWheels();fitLiveBadge();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
