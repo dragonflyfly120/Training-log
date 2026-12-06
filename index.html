@@ -260,12 +260,12 @@ button.sortDir{min-height:32px!important;height:32px;padding:0!important;font-si
 button.sortDir{width:32px;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.07)!important;box-shadow:inset 0 0 0 .5px var(--line)!important;color:var(--accent)!important}
 button.sortDir svg{width:13px;height:13px}
 .wheelBox{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13.5px;font-weight:600;padding:2px 4px}
-.wheelWrap{position:relative;width:76px;height:180px;perspective:420px}
-.wheelWrap::before{content:"";position:absolute;left:0;right:0;top:72px;height:36px;border-radius:10px;background:rgba(255,255,255,.1);pointer-events:none}
+.wheelWrap{position:relative;width:64px;height:140px;perspective:360px}
+.wheelWrap::before{content:"";position:absolute;left:0;right:0;top:56px;height:28px;border-radius:8px;background:rgba(255,255,255,.1);pointer-events:none}
 .wheel{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);transform-style:preserve-3d}
 .wheel::-webkit-scrollbar{display:none}
-.wheelPad{height:72px}
-.wheelItem{height:36px;display:grid;place-items:center;scroll-snap-align:center;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);cursor:pointer;backface-visibility:hidden}
+.wheelPad{height:56px}
+.wheelItem{height:28px;display:grid;place-items:center;scroll-snap-align:center;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);cursor:pointer;backface-visibility:hidden}
 .wheelItem.on{color:var(--txt);font-weight:750}
 .wheelHint{margin:0;text-align:center;font-size:11.5px;color:var(--muted)}
 .alarmDialog{width:min(320px,calc(100vw - 40px));border:0;border-radius:24px;padding:26px 22px 20px;text-align:center;color:rgb(255 255 255);background:rgb(196 33 27);box-shadow:0 0 0 3px rgb(255 90 79),0 20px 60px rgb(0 0 0 / .55);animation:alarmFlash .8s steps(1) infinite}
@@ -487,6 +487,7 @@ tr.swiping>td{transition:none!important}
 .timerTrack{fill:none;stroke:rgba(255,255,255,.07);stroke-width:7}
 .timerRing{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;stroke-dasharray:339.3;transition:stroke-dashoffset .25s linear}
 .timerReadout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timerReadout b.long{font-size:34px}
 .timerReadout b{font-size:46px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
 .timerReadout small{margin-top:6px;font-size:12.5px;letter-spacing:.08em}
 .timerCard.done .timerReadout b{color:var(--accent);animation:timerBlink 1s ease-in-out 3}
@@ -579,9 +580,10 @@ body:has(.modeBar) .toast{top:calc(74px + env(safe-area-inset-top))}
 
 .timerSet{border:0;margin:0;padding:0;min-width:0;transition:opacity .2s}
 .timerSet:disabled{opacity:.4}
-.timerWheels{margin:4px 0 14px;gap:8px}
-.timerWheels .wheelWrap{width:84px}
-.timerWheels .wheelUnit{margin-right:10px}
+.timerWheels{margin:0 0 12px;gap:6px}
+.timerWheels .wheelWrap{width:58px}
+.timerWheels .wheelUnit{margin-right:6px}
+.timerWheels .wheelUnit:last-child{margin-right:0}
 .timerSet:disabled .wheel{pointer-events:none}
 .loadChips{display:grid;grid-template-columns:var(--lead,) repeat(var(--n),minmax(0,1fr));gap:5px;margin-top:8px;align-items:center}
 .loadChips button{min-height:34px!important;padding:0!important;font-size:12.5px!important;width:auto;min-width:0;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -850,7 +852,9 @@ div:has(>.cardioDur){margin-top:14px}
 .modeBar>.liveCtl .liveDot{height:38px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);white-space:nowrap}
 .modeBar>.liveCtl .liveDot.paused{background:rgb(255 204 0 / .1)}
 .modeBar>.liveCtl .liveClock{margin-left:4px}
-.activeWorkout .activeBtns{grid-template-columns:1fr}
+.activeWorkout[role=link]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.activeWorkout[role=link]:active{filter:brightness(1.08)}
+.activeWorkout .liveCtl{margin-top:14px!important}
 .activeWorkout .activeBtns button.activeGo:not(:disabled){background:color-mix(in srgb,var(--gym,#888) 20%,transparent)!important;color:color-mix(in srgb,var(--gym,#888) 55%,#fff)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--gym,#888) 60%,transparent)!important}
 .activeWorkout{position:relative;isolation:isolate;overflow:hidden;transform-origin:50% 50%}
 .activeWorkout>*{position:relative;z-index:1}
@@ -1423,7 +1427,7 @@ let restTimer=(()=>{try{return JSON.parse(localStorage.getItem('training-log.tim
 let timerAudio=null;
 function saveTimer(){try{localStorage.setItem('training-log.timer',JSON.stringify(restTimer))}catch{}}
 function timerLeft(){return restTimer.endAt?Math.max(0,(restTimer.endAt-Date.now())/1000):restTimer.remaining}
-function clock(sec){sec=Math.ceil(sec);return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`}
+function clock(sec){sec=Math.ceil(sec);const p=n=>String(n).padStart(2,'0'),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?`${h}:${p(m)}:${p(sec%60)}`:`${m}:${p(sec%60)}`}
 function unlockTimerAudio(){try{timerAudio=timerAudio||new (window.AudioContext||window.webkitAudioContext)();timerAudio.resume?.()}catch{}}
 function timerBeep(){
   if(!timerAudio)return;
@@ -1455,13 +1459,13 @@ function startTimer(sec){
 }
 /* Choosing a time only sets it; the one 開始 button starts it. Seconds over 59 carry into minutes. */
 function setTimerDuration(sec){
-  sec=Math.min(5999,Math.max(1,Math.round(sec)));
+  sec=Math.min(86399,Math.max(1,Math.round(sec)));
   restTimer.duration=sec;restTimer.remaining=sec;restTimer.endAt=null;saveTimer();
-  wheelSet($('timerMinW'),Math.floor(sec/60),true);wheelSet($('timerSecW'),sec%60,true);
+  wheelSet($('timerHourW'),Math.floor(sec/3600),true);wheelSet($('timerMinW'),Math.floor(sec%3600/60),true);wheelSet($('timerSecW'),sec%60,true);
   tickTimer();
 }
 function setTimerFromWheels(){
-  const sec=Number($('timerMinW').dataset.value)*60+Number($('timerSecW').dataset.value);
+  const sec=Number($('timerHourW').dataset.value)*3600+Number($('timerMinW').dataset.value)*60+Number($('timerSecW').dataset.value);
   setTimerDuration(Math.max(1,sec));
 }
 function pauseTimer(){restTimer.remaining=timerLeft();restTimer.endAt=null;saveTimer();tickTimer()}
@@ -1494,7 +1498,7 @@ function tickTimer(){
   const ring=$('timerRing');if(!ring||!$('timerClock'))return;
   const left=timerLeft(),running=!!restTimer.endAt,total=Math.max(restTimer.duration,left,1),done=!running&&left<=0;
   ring.style.strokeDashoffset=(339.3*(1-left/total)).toFixed(1);
-  $('timerClock').textContent=clock(left);
+  $('timerClock').textContent=clock(left);$('timerClock').classList.toggle('long',left>=3600);
   $('timerState').textContent=running?'休息中':done?'時間到':left<restTimer.duration?'已暫停':'準備開始';
   $('timerToggle').textContent=running?'暫停':left<restTimer.duration&&left>0?'繼續':'開始';
   const card=$('timerCard');card.classList.toggle('running',running);card.classList.toggle('done',done);
@@ -1584,7 +1588,7 @@ function timerCard(){
     <div class="timerDial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="timerTrack" cx="60" cy="60" r="54"/><circle id="timerRing" class="timerRing" cx="60" cy="60" r="54"/></svg>
       <div class="timerReadout"><b id="timerClock" class="num">0:00</b><small id="timerState"></small></div></div>
     <fieldset class="timerSet" id="timerSet"><div class="timerPresets">${presets.map(sec=>`<button type="button" class="small" data-sec="${sec}" onclick="setTimerDuration(${sec})">${clock(sec)}</button>`).join('')}</div>
-    <div class="wheelBox timerWheels">${wheelHTML('timerMinW',0,99,Math.floor(restTimer.duration/60),'setTimerFromWheels','分鐘')}<span class="wheelUnit">分</span>${wheelHTML('timerSecW',0,59,restTimer.duration%60,'setTimerFromWheels','秒',true)}<span class="wheelUnit">秒</span></div></fieldset>
+    <div class="wheelBox timerWheels">${wheelHTML('timerHourW',0,23,Math.floor(restTimer.duration/3600),'setTimerFromWheels','小時')}<span class="wheelUnit">時</span>${wheelHTML('timerMinW',0,59,Math.floor(restTimer.duration%3600/60),'setTimerFromWheels','分鐘',true)}<span class="wheelUnit">分</span>${wheelHTML('timerSecW',0,59,restTimer.duration%60,'setTimerFromWheels','秒',true)}<span class="wheelUnit">秒</span></div></fieldset>
     <div class="grid"><button class="primary" id="timerToggle" onclick="toggleTimer()">開始</button><button class="secondary" onclick="resetTimer()">重設</button></div><p class="wakeNote" id="wakeNote" hidden>螢幕保持開啟中</p>`,'timerCard');
 }
 /* ===== converter & 1RM ===== */
@@ -2333,7 +2337,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.14，重新載入 App">V1.0.14 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.15，重新載入 App">V1.0.15 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2347,7 +2351,7 @@ function activeWorkoutCard(){
   const state=ending?'ended':isPaused(a)?'paused':'running';
   const phase=(state==='paused'?a.pauses.at(-1).from:Date.now())%3600000;
   const lamp={running:'進行中',paused:'已暫停',ended:'已結束'}[state];
-  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout ${state}" style="--gym:${esc(preferredColor('gyms',a.gym))};--phase:-${phase}ms"><div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="activeTop"><span class="liveLamp">${lamp}</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p>${(()=>{const t=sessionTiming(a);if(!t)return '';return `<div class="activeTime"><span><small>${ending?'總時間':'已訓練'}</small><b${liveSince(t)}>${liveText(t.ms)}</b></span>${t.lastSet&&!ending?`<span><small>最後一組</small><b data-live-since="${t.lastSet}">${liveText(Date.now()-t.lastSet)}</b><small>前</small></span>`:''}</div>`})()}${ending?'<p class="endedNote">已儲存訓練，移到最近訓練</p>':`<div class="activeBtns"><button class="primary activeGo" onclick="show('work')">前往訓練</button></div>${liveControls(a)}`}</div></section>`;
+  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout ${state}"${ending?'':` role="link" tabindex="0" aria-label="進入訓練頁" onclick="if(!event.target.closest('button'))show('work')" onkeydown="if(event.key==='Enter'&&event.target===this)show('work')"`} style="--gym:${esc(preferredColor('gyms',a.gym))};--phase:-${phase}ms"><div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="activeTop"><span class="liveLamp">${lamp}</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p>${(()=>{const t=sessionTiming(a);if(!t)return '';return `<div class="activeTime"><span><small>${ending?'總時間':'已訓練'}</small><b${liveSince(t)}>${liveText(t.ms)}</b></span>${t.lastSet&&!ending?`<span><small>最後一組</small><b data-live-since="${t.lastSet}">${liveText(Date.now()-t.lastSet)}</b><small>前</small></span>`:''}</div>`})()}${ending?'<p class="endedNote">已儲存訓練，移到最近訓練</p>':liveControls(a)}</div></section>`;
 }
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 let startTimed=true;
@@ -3199,7 +3203,7 @@ function historyRangeTitle(){
 const RANGE_SUFFIX={day:'天',week:'週',month:'個月',count:'次'};
 const TRI_UP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5 19.5 17h-15z" fill="currentColor"/></svg>';
 const TRI_DOWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.5 4.5 7h15z" fill="currentColor"/></svg>';
-const WHEEL_ROW=36;
+const WHEEL_ROW=28;
 /* iOS-style wheel picker: values min..max, calls window[set](value) once scrolling settles. */
 function wheelHTML(id,min,max,value,set,label,pad2=false){
   let rows='';for(let v=min;v<=max;v++)rows+=`<div class="wheelItem${v===value?' on':''}" onclick="wheelPick(this)">${pad2?String(v).padStart(2,'0'):v}</div>`;
