@@ -243,20 +243,29 @@ header>button.small{flex:none;white-space:nowrap}
 .listHead h2{margin:0;display:flex;align-items:baseline;gap:8px}
 .listHead h2 small{font-size:12px;font-weight:500;color:var(--muted)}
 .sortMenu{position:relative}
+.listTools{display:flex;gap:6px;flex:none}
 .sortMenu>summary{list-style:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .sortMenu>summary::-webkit-details-marker{display:none}
-.sortMenu[open]>summary{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.sortMenu[open]>summary,.sortMenu.active>summary{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .sortMenu svg{width:15px;height:15px;flex:none}
-.sortTag{font-size:10.5px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 25%,transparent)}
-.sortPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(300px,calc(100vw - 32px));padding:12px;border-radius:16px;background:var(--surface,var(--panel));box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 0 0 .5px var(--line);display:grid;gap:12px}
-.sortGroup{display:grid;gap:6px}
-.sortGroup>small{font-size:11.5px;color:var(--muted)}
-.sortSeg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.05)}
-.sortSeg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px!important;padding:0 6px!important;border-radius:9px;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font-size:12.5px!important;white-space:nowrap}
+.sortPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:max-content;max-width:calc(100vw - 32px);padding:6px;border-radius:14px;background:var(--surface,var(--panel));box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 0 0 .5px var(--line);display:grid;gap:6px}
+.sortSeg{display:flex;gap:3px;padding:2px;border-radius:10px;background:rgba(255,255,255,.05)}
+.sortSeg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px!important;padding:0 10px!important;border-radius:9px;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font-size:12.5px!important;white-space:nowrap}
 .sortSeg button.on{background:var(--accent)!important;color:#111214!important;font-weight:700}
 .rangeN{display:flex;align-items:center;gap:8px;font-size:13px}
-.rangeN{justify-content:flex-start}
-.rangeN input{width:72px!important;min-height:34px;text-align:center;padding:0 8px!important;border-radius:10px;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 .5px var(--line)}
+.rangeN{justify-content:center;padding:2px 0 4px}
+.rangeN input{width:64px!important;min-height:30px;text-align:center;padding:0 8px!important;border-radius:10px;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 .5px var(--line)}
+.alarmDialog{width:min(320px,calc(100vw - 40px));border:0;border-radius:24px;padding:26px 22px 20px;text-align:center;color:rgb(255 255 255);background:rgb(196 33 27);box-shadow:0 0 0 3px rgb(255 90 79),0 20px 60px rgb(0 0 0 / .55);animation:alarmFlash .8s steps(1) infinite}
+.alarmDialog::backdrop{background:rgb(120 0 0 / .55);backdrop-filter:blur(3px);animation:alarmBackdrop .8s steps(1) infinite}
+.alarmBell{width:84px;height:84px;margin:0 auto 10px;color:rgb(255 255 255);animation:alarmShake .45s ease-in-out infinite;transform-origin:50% 60%}
+.alarmBell svg{width:100%;height:100%}
+.alarmTitle{display:block;font-size:28px;font-weight:800;letter-spacing:.04em}
+.alarmDialog p{margin:6px 0 18px;font-size:16px;color:rgb(255 227 224)}
+.alarmDialog .alarmOk{width:100%;min-height:50px;border:0!important;outline:0;border-radius:14px;background:rgb(255 255 255)!important;color:rgb(196 33 27)!important;font-size:17px;font-weight:800;box-shadow:none}
+@keyframes alarmFlash{0%{background:rgb(196 33 27)}50%{background:rgb(255 59 48)}}
+@keyframes alarmBackdrop{0%{background:rgb(120 0 0 / .55)}50%{background:rgb(255 40 30 / .35)}}
+@keyframes alarmShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-16deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.alarmDialog,.alarmDialog::backdrop,.alarmBell{animation:none}}
 .prPanel{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .prPanel .grow{display:flex;flex-direction:column;gap:1px;min-width:0}
 .prPanel small{font-size:11.5px;color:var(--muted)}
@@ -1393,9 +1402,25 @@ function adjustTimer(delta){
 }
 function timerDone(){
   restTimer.endAt=null;restTimer.remaining=0;saveTimer();
-  navigator.vibrate?.([220,120,220,120,320]);
-  timerBeep();toast('休息結束，上吧！');
+  showTimerAlarm(restTimer.duration);
 }
+let alarmLoop=0;
+function timerLength(sec){sec=Math.round(sec);const m=Math.floor(sec/60),r=sec%60;return [m?`${m} 分`:'',r?`${r} 秒`:''].filter(Boolean).join(' ')||'0 秒'}
+const ALARM_SVG='<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="35" r="19"/><path d="M32 24v11l7 5M12 14l8-6M52 14l-8-6M19 52l-4 5M45 52l4 5"/></g></svg>';
+/* Blocking alarm: stays until 知道了 is pressed; beeps and vibrates on a loop. */
+function showTimerAlarm(sec){
+  let d=$('alarmDialog');
+  if(!d){
+    d=document.createElement('dialog');d.id='alarmDialog';d.className='alarmDialog';
+    d.addEventListener('cancel',e=>e.preventDefault());
+    document.body.appendChild(d);
+  }
+  d.innerHTML=`<div class="alarmBell">${ALARM_SVG}</div><b class="alarmTitle">時間到！</b><p>倒數計時 ${esc(timerLength(sec))} 已到</p><button type="button" class="alarmOk" onclick="dismissTimerAlarm()">知道了</button>`;
+  if(!d.open)d.showModal();
+  const ring=()=>{timerBeep();navigator.vibrate?.([220,120,220,120,320])};
+  clearInterval(alarmLoop);ring();alarmLoop=setInterval(ring,1600);
+}
+function dismissTimerAlarm(){clearInterval(alarmLoop);alarmLoop=0;navigator.vibrate?.(0);const d=$('alarmDialog');if(d?.open)d.close()}
 function tickTimer(){
   syncWakeLock();
   if(restTimer.endAt&&restTimer.endAt<=Date.now())timerDone();
@@ -2237,7 +2262,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.8，重新載入 App">V1.0.8 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.9，重新載入 App">V1.0.9 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -3025,7 +3050,7 @@ function chooseHistoryExercise(key){
   applyHistoryFilters();
 }
 let historyPRs=null,historyPROnly=false;
-let historySortKey='date',historyRange={unit:'all',n:{day:7,week:4,month:3,count:10}},historySortOpen=false;
+let historySortKey='date',historyRange={unit:'all',n:{day:7,week:4,month:3,count:10}};
 const RANGE_UNITS=[['all','全部'],['day','天'],['week','週'],['month','月'],['count','次']];
 function sessionTopKg(session){return bestSet(historyMatchEntries(session))?.kg??null}
 function sortHistory(list){
@@ -3053,15 +3078,26 @@ function historyRangeTitle(){
 }
 const SORT_DESC_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h13M3 10h10M3 15h7M3 20h4M19 4v16m0 0-3-3m3 3 3-3"/></svg>';
 const SORT_ASC_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h4M3 10h7M3 15h10M3 20h13M19 20V4m0 0-3 3m3-3 3 3"/></svg>';
+const RANGE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>';
 function historyListHead(title,count=null){
-  const list=historyView==='list',chip=`${list&&historyRange.unit!=='all'?'<span class="sortTag">範圍</span>':''}${historySortKey==='weight'?'重量':'時間'}${historySort==='asc'?SORT_ASC_ICON:SORT_DESC_ICON}`;
+  const list=historyView==='list',ranged=list&&historyRange.unit!=='all';
   const seg=(items,value,fn)=>`<div class="sortSeg">${items.map(([v,label])=>`<button type="button" class="${v===value?'on':''}" onclick="${fn}('${v}')">${label}</button>`).join('')}</div>`;
-  const range=list?`<div class="sortGroup"><small>範圍</small>${seg(RANGE_UNITS,historyRange.unit,'setHistoryRange')}${historyRange.unit!=='all'?`<label class="rangeN"><span>最近</span><input type="number" inputmode="numeric" min="1" step="1" value="${historyRange.n[historyRange.unit]}" onchange="setHistoryRangeN(this.value)"><span>${{day:'天',week:'週',month:'個月',count:'次'}[historyRange.unit]}</span></label>`:''}</div>`:'';
-  return `<div class="listHead"><h2>${esc(title)}${count!=null?`<small>${count} 筆</small>`:''}</h2>
-    <details class="sortMenu"${historySortOpen?' open':''} ontoggle="historySortOpen=this.open"><summary aria-label="排序${list?'與範圍':''}">${chip}</summary>
-      <div class="sortPanel"><div class="sortGroup"><small>排序依據</small>${seg([['date','時間'],['weight','重量']],historySortKey,'setHistorySortKey')}</div>
-      <div class="sortGroup"><small>順序</small>${seg([['desc',SORT_DESC_ICON+'大到小'],['asc',SORT_ASC_ICON+'小到大']],historySort,'setHistorySortDir')}</div>${range}</div></details></div>`;
+  const menu=(key,label,chip,panel,on=false)=>`<details class="sortMenu${on?' active':''}" data-menu="${key}"${historyMenu===key?' open':''} ontoggle="historyMenuToggle(this)"><summary aria-label="${label}">${chip}</summary><div class="sortPanel">${panel}</div></details>`;
+  const sort=menu('sort','排序',`${historySortKey==='weight'?'重量':'時間'}${historySort==='asc'?SORT_ASC_ICON:SORT_DESC_ICON}`,
+    `${seg([['date','時間'],['weight','重量']],historySortKey,'setHistorySortKey')}${seg([['desc',SORT_DESC_ICON+'大到小'],['asc',SORT_ASC_ICON+'小到大']],historySort,'setHistorySortDir')}`);
+  const range=list?menu('range','範圍',`${RANGE_ICON}${ranged?esc(historyRangeTitle().replace('最近 ','')):'範圍'}`,
+    `${seg(RANGE_UNITS,historyRange.unit,'setHistoryRange')}${historyRange.unit!=='all'?`<label class="rangeN"><span>最近</span><input type="number" inputmode="numeric" min="1" step="1" value="${historyRange.n[historyRange.unit]}" onchange="setHistoryRangeN(this.value)"><span>${{day:'天',week:'週',month:'個月',count:'次'}[historyRange.unit]}</span></label>`:''}`,ranged):'';
+  return `<div class="listHead"><h2>${esc(title)}${count!=null?`<small>${count} 筆</small>`:''}</h2><div class="listTools">${range}${sort}</div></div>`;
 }
+let historyMenu='';
+function historyMenuToggle(el){
+  if(el.open){historyMenu=el.dataset.menu;document.querySelectorAll('.sortMenu[open]').forEach(other=>{if(other!==el)other.open=false})}
+  else if(historyMenu===el.dataset.menu)historyMenu='';
+}
+document.addEventListener('pointerdown',e=>{
+  const open=document.querySelector('.sortMenu[open]');
+  if(open&&!open.contains(e.target)){historyMenu='';document.activeElement?.blur?.();document.querySelectorAll('.sortMenu[open]').forEach(el=>el.open=false)}
+},true);
 function setHistorySortKey(v){historySortKey=v;render()}
 function setHistorySortDir(v){historySort=v;render()}
 function setHistoryRange(v){historyRange.unit=v;render()}
