@@ -239,6 +239,24 @@ header>button.small{flex:none;white-space:nowrap}
 .scRep{position:absolute;bottom:-36px;width:12px;margin-left:-6px;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--accent) 30%,transparent)}
 .scRep b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:1px;font-size:9.5px;font-weight:600;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .scDot.pr::after{border:2px solid #f2b632;background:color-mix(in srgb,#f2b632 35%,var(--panel))}
+.listHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.listHead h2{margin:0;display:flex;align-items:baseline;gap:8px}
+.listHead h2 small{font-size:12px;font-weight:500;color:var(--muted)}
+.sortMenu{position:relative}
+.sortMenu>summary{list-style:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px var(--line);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sortMenu>summary::-webkit-details-marker{display:none}
+.sortMenu[open]>summary{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.sortMenu svg{width:15px;height:15px;flex:none}
+.sortTag{font-size:10.5px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.sortPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(300px,calc(100vw - 32px));padding:12px;border-radius:16px;background:var(--surface,var(--panel));box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 0 0 .5px var(--line);display:grid;gap:12px}
+.sortGroup{display:grid;gap:6px}
+.sortGroup>small{font-size:11.5px;color:var(--muted)}
+.sortSeg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.05)}
+.sortSeg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px!important;padding:0 6px!important;border-radius:9px;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font-size:12.5px!important;white-space:nowrap}
+.sortSeg button.on{background:var(--accent)!important;color:#111214!important;font-weight:700}
+.rangeN{display:flex;align-items:center;gap:8px;font-size:13px}
+.rangeN{justify-content:flex-start}
+.rangeN input{width:72px!important;min-height:34px;text-align:center;padding:0 8px!important;border-radius:10px;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 .5px var(--line)}
 .prPanel{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .prPanel .grow{display:flex;flex-direction:column;gap:1px;min-width:0}
 .prPanel small{font-size:11.5px;color:var(--muted)}
@@ -643,6 +661,7 @@ button.primary:not(:disabled):active{filter:brightness(.92)}
 .workOverview{margin-top:4px}
 /* gym counts under calendar */
 .calFoot{align-items:center;gap:10px}
+.calFoot>button{white-space:nowrap;flex:none}
 .gymCounts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .gymTotal{font-size:13px;color:var(--muted);margin-right:2px}
 .gymTotal b{color:var(--txt);font-size:15px;margin-right:1px}
@@ -2047,7 +2066,7 @@ function exerciseHistoryLink(id){
 }
 function openExerciseHistory(id){
   const name=lib(id)?.name;if(!name)return;
-  historyGym='';historyPart='';historySort='desc';historyPROnly=false;
+  historyGym='';historyPart='';historyPROnly=false;
   historyEx='exercise:'+historyExerciseKey(name);
   historyView='list';day='';
   show('history');
@@ -2218,7 +2237,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.7，重新載入 App">V1.0.7 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.8，重新載入 App">V1.0.8 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -3006,6 +3025,47 @@ function chooseHistoryExercise(key){
   applyHistoryFilters();
 }
 let historyPRs=null,historyPROnly=false;
+let historySortKey='date',historyRange={unit:'all',n:{day:7,week:4,month:3,count:10}},historySortOpen=false;
+const RANGE_UNITS=[['all','全部'],['day','天'],['week','週'],['month','月'],['count','次']];
+function sessionTopKg(session){return bestSet(historyMatchEntries(session))?.kg??null}
+function sortHistory(list){
+  const dir=historySort==='asc'?1:-1;
+  if(historySortKey==='weight'){
+    const kg=new Map(list.map(session=>[session.id,sessionTopKg(session)]));
+    return [...list].sort((a,b)=>{const x=kg.get(a.id),y=kg.get(b.id);if(x==null||y==null)return (x==null)-(y==null);return (x-y)*dir||b.date.localeCompare(a.date)});
+  }
+  return [...list].sort((a,b)=>a.date.localeCompare(b.date)*dir);
+}
+function historyInRange(list){
+  const {unit}=historyRange,n=Math.max(1,Math.round(historyRange.n[unit]||1));
+  if(unit==='all')return list;
+  if(unit==='count')return [...list].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n);
+  const d=new Date();
+  if(unit==='day')d.setDate(d.getDate()-n+1);
+  else if(unit==='week')d.setDate(d.getDate()-7*n+1);
+  else d.setMonth(d.getMonth()-n,d.getDate()+1);
+  const from=isoOf(d);
+  return list.filter(session=>session.date>=from);
+}
+function historyRangeTitle(){
+  const {unit}=historyRange,n=historyRange.n[unit];
+  return unit==='all'?'全部紀錄':unit==='count'?`最近 ${n} 次`:`最近 ${n} ${unit==='day'?'天':unit==='week'?'週':'個月'}`;
+}
+const SORT_DESC_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h13M3 10h10M3 15h7M3 20h4M19 4v16m0 0-3-3m3 3 3-3"/></svg>';
+const SORT_ASC_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h4M3 10h7M3 15h10M3 20h13M19 20V4m0 0-3 3m3-3 3 3"/></svg>';
+function historyListHead(title,count=null){
+  const list=historyView==='list',chip=`${list&&historyRange.unit!=='all'?'<span class="sortTag">範圍</span>':''}${historySortKey==='weight'?'重量':'時間'}${historySort==='asc'?SORT_ASC_ICON:SORT_DESC_ICON}`;
+  const seg=(items,value,fn)=>`<div class="sortSeg">${items.map(([v,label])=>`<button type="button" class="${v===value?'on':''}" onclick="${fn}('${v}')">${label}</button>`).join('')}</div>`;
+  const range=list?`<div class="sortGroup"><small>範圍</small>${seg(RANGE_UNITS,historyRange.unit,'setHistoryRange')}${historyRange.unit!=='all'?`<label class="rangeN"><span>最近</span><input type="number" inputmode="numeric" min="1" step="1" value="${historyRange.n[historyRange.unit]}" onchange="setHistoryRangeN(this.value)"><span>${{day:'天',week:'週',month:'個月',count:'次'}[historyRange.unit]}</span></label>`:''}</div>`:'';
+  return `<div class="listHead"><h2>${esc(title)}${count!=null?`<small>${count} 筆</small>`:''}</h2>
+    <details class="sortMenu"${historySortOpen?' open':''} ontoggle="historySortOpen=this.open"><summary aria-label="排序${list?'與範圍':''}">${chip}</summary>
+      <div class="sortPanel"><div class="sortGroup"><small>排序依據</small>${seg([['date','時間'],['weight','重量']],historySortKey,'setHistorySortKey')}</div>
+      <div class="sortGroup"><small>順序</small>${seg([['desc',SORT_DESC_ICON+'大到小'],['asc',SORT_ASC_ICON+'小到大']],historySort,'setHistorySortDir')}</div>${range}</div></details></div>`;
+}
+function setHistorySortKey(v){historySortKey=v;render()}
+function setHistorySortDir(v){historySort=v;render()}
+function setHistoryRange(v){historyRange.unit=v;render()}
+function setHistoryRangeN(v){const n=Math.round(Number(v));if(n>=1)historyRange.n[historyRange.unit]=n;render()}
 const MEDAL_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l2 5H9zM13 2h4l-2 5h-4z" fill="#d9483b"/><circle cx="12" cy="15" r="6.5" fill="#f2b632" stroke="#b97d16" stroke-width="1.2"/><path d="m12 11.6 1.05 2.13 2.35.34-1.7 1.66.4 2.34L12 17l-2.1 1.1.4-2.34-1.7-1.66 2.35-.34z" fill="#fff3c4"/></svg>';
 function historyMatchEntries(session){return session.sets.flatMap(set=>set.entries.filter(e=>!e.cardio&&matchesHistoryExercise(e)))}
 function bestSet(entries){
@@ -3039,7 +3099,7 @@ function historyChart(sessions){
   return chart?`<div class="panel historyChart">${chart}</div>`:'';
 }
 function clearHistoryFilters(){
-  historyGym='';historyPart='';historyEx='';historySort='desc';historyPROnly=false;
+  historyGym='';historyPart='';historyEx='';historyPROnly=false;
   render();
 }
 function applyHistoryFilters(){
@@ -3051,7 +3111,7 @@ function filteredHistory(){
   return [...db.sessions].reverse()
     .filter(session=>(!historyGym||session.gym===historyGym)&&
       (!(historyPart||historyEx)||session.sets.some(set=>set.entries.some(matchesHistoryExercise))))
-    .sort((a,b)=>historySort==='desc'?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+    .sort((a,b)=>b.date.localeCompare(a.date));
 }
 function historyPartView(session){return {...session,sets:session.sets.map(set=>({...set,entries:set.entries.filter(matchesHistoryExercise)})).filter(set=>set.entries.length)}}
 function historyResults(sessions){
@@ -3132,15 +3192,15 @@ function calendar(ss){
   let [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),count=new Date(y,m,0).getDate(),cells=Array.from({length:first},()=>'<div></div>');
   for(let n=1;n<=count;n++)cells.push(calCell(`${month}-${String(n).padStart(2,'0')}`,ss));
   const inMonth=ss.filter(s=>s.date.startsWith(month));
-  return `<div class="panel calPanel"><div class="row between"><button class="small" onclick="moveMonth(-1)" aria-label="上個月">‹</button><h2>${y} 年 ${m} 月</h2><button class="small" onclick="moveMonth(1)" aria-label="下個月">›</button></div><div class="calendar">${WEEKDAY_HEAD}${cells.join('')}</div><div class="row between field calFoot">${gymCounts(inMonth)}<button class="small secondary" onclick="month=today().slice(0,7);day='';render()">回到今天</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本月訓練'}</h2>${historyResults(ss.filter(s=>day?s.date===day:s.date.startsWith(month)))}</div>`;
+  return `<div class="panel calPanel"><div class="row between"><button class="small" onclick="moveMonth(-1)" aria-label="上個月">‹</button><h2>${y} 年 ${m} 月</h2><button class="small" onclick="moveMonth(1)" aria-label="下個月">›</button></div><div class="calendar">${WEEKDAY_HEAD}${cells.join('')}</div><div class="row between field calFoot">${gymCounts(inMonth)}<button class="small secondary" onclick="month=today().slice(0,7);day='';render()">回到今天</button></div></div><div id="daySessions">${historyListHead(day?dispDate(day,true):'本月訓練')}${historyResults(ss.filter(s=>day?s.date===day:s.date.startsWith(month)))}</div>`;
 }
 function weekCalendar(ss){
   const [y,m,d]=week.split('-').map(Number),keys=Array.from({length:7},(_,i)=>isoOf(new Date(y,m-1,d+i)));
   const end=keys[6].split('-').map(Number),inWeek=ss.filter(s=>s.date>=keys[0]&&s.date<=keys[6]);
   const title=`${y===end[0]?'':y+'/'}${m}/${d} – ${end[1]}/${end[2]}`;
-  return `<div class="panel calPanel weekPanel"><div class="row between"><button class="small" onclick="moveWeek(-1)" aria-label="上一週">‹</button><div class="weekTitle"><small>${end[0]} 年</small><h2>${title}</h2></div><button class="small" onclick="moveWeek(1)" aria-label="下一週">›</button></div><div class="calendar weekCal">${WEEKDAY_HEAD}${keys.map(k=>calCell(k,ss)).join('')}</div><div class="row between field calFoot">${gymCounts(inWeek)}<button class="small secondary" onclick="week=weekStart(today());day='';render()">回到本週</button></div></div><div id="daySessions"><h2>${day?esc(dispDate(day,true)):'本週訓練'}</h2>${historyResults(day?ss.filter(s=>s.date===day):inWeek)}</div>`;
+  return `<div class="panel calPanel weekPanel"><div class="row between"><button class="small" onclick="moveWeek(-1)" aria-label="上一週">‹</button><div class="weekTitle"><small>${end[0]} 年</small><h2>${title}</h2></div><button class="small" onclick="moveWeek(1)" aria-label="下一週">›</button></div><div class="calendar weekCal">${WEEKDAY_HEAD}${keys.map(k=>calCell(k,ss)).join('')}</div><div class="row between field calFoot">${gymCounts(inWeek)}<button class="small secondary" onclick="week=weekStart(today());day='';render()">回到本週</button></div></div><div id="daySessions">${historyListHead(day?dispDate(day,true):'本週訓練')}${historyResults(day?ss.filter(s=>s.date===day):inWeek)}</div>`;
 }
-function history(){const all=filteredHistory();historyPRs=historyPRInfo(all);if(!historyPRs)historyPROnly=false;let ss=historyPROnly?all.filter(session=>historyPRs.ids.has(session.id)):all;return `${settingsBar({back:"show('records')",tools:`<button type="button" id="recoverWorkout" class="iconButton recoverBtn" hidden aria-label="查看最近刪除的訓練" title="最近刪除的訓練" onclick="openDeletedWorkout()">${ICON.trash}<span>最近刪除</span></button>`})}<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div></header><details class="panel searchPanel" id="historyFilters"><summary><svg class="searchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMPTY_ICONS.search}</svg><span>搜尋</span>${historyGym||historyPart||historyEx?'<span class="searchOn">已套用條件</span>':''}</summary><div class="grid field">${field('日期排序',`<select onchange="historySort=this.value;applyHistoryFilters()">${options([['desc','最新優先'],['asc','最舊優先']],historySort)}</select>`)}${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}</div><div class="grid field">${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}${historyExerciseSelect()}</div><button class="secondary clearFilters" ${historyGym||historyPart||historyEx||historySort!=='desc'?'':'disabled'} onclick="clearHistoryFilters()">清除篩選・顯示全部</button></details>${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}${historyPRPanel()}${historyChart(all)}${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`<small>${ss.length} 筆訓練</small>${historyResults(ss)}`}`}
+function history(){const all=filteredHistory();historyPRs=historyPRInfo(all);if(!historyPRs)historyPROnly=false;let ss=historyPROnly?all.filter(session=>historyPRs.ids.has(session.id)):all;if(historyView==='list')ss=historyInRange(ss);ss=sortHistory(ss);return `${settingsBar({back:"show('records')",tools:`<button type="button" id="recoverWorkout" class="iconButton recoverBtn" hidden aria-label="查看最近刪除的訓練" title="最近刪除的訓練" onclick="openDeletedWorkout()">${ICON.trash}<span>最近刪除</span></button>`})}<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div></header><details class="panel searchPanel" id="historyFilters"><summary><svg class="searchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMPTY_ICONS.search}</svg><span>搜尋</span>${historyGym||historyPart||historyEx?'<span class="searchOn">已套用條件</span>':''}</summary><div class="grid field">${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}</div><div class="field">${historyExerciseSelect()}</div><button class="secondary clearFilters" ${historyGym||historyPart||historyEx?'':'disabled'} onclick="clearHistoryFilters()">清除篩選・顯示全部</button></details>${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}${historyPRPanel()}${historyChart(all)}${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`${historyListHead(historyRangeTitle(),ss.length)}${historyResults(ss)}`}`}
 function historyMode(v){if(v==='week')week=weekStart(day||(month===today().slice(0,7)?today():month+'-01'));if(v==='calendar'&&historyView==='week')month=(day||week).slice(0,7);historyView=v;day='';render()}
 function openSummary(id,from='history'){
   displaySummary(id,tab===from?captureTab():{view:from});
