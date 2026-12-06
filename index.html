@@ -478,7 +478,6 @@ tr.swiping>td{transition:none!important}
 .timerReadout small{margin-top:6px;font-size:12.5px;letter-spacing:.08em}
 .timerCard.done .timerReadout b{color:var(--accent);animation:timerBlink 1s ease-in-out 3}
 @keyframes timerBlink{50%{opacity:.35}}
-.timerAdjust{display:flex;justify-content:center;gap:10px;margin-bottom:12px}
 .timerPresets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .timerPresets button{font-variant-numeric:tabular-nums;transition:background-color .2s,color .2s}
 .timerPresets button.active{background:color-mix(in srgb,var(--accent) 18%,var(--surface))!important;color:var(--accent)}
@@ -565,9 +564,10 @@ body:has(.modeBar) .toast{top:calc(74px + env(safe-area-inset-top))}
 
 
 
-.timerCustom{display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;margin-bottom:12px}
+.timerSet{border:0;margin:0;padding:0;min-width:0;transition:opacity .2s}
+.timerSet:disabled{opacity:.4}
+.timerCustom{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:12px}
 .timerCustom .convertField input{font-size:18px;padding-right:34px;min-height:44px}
-.timerCustom button{min-height:44px;width:auto;padding:0 14px}
 .loadChips{display:grid;grid-template-columns:var(--lead,) repeat(var(--n),minmax(0,1fr));gap:5px;margin-top:8px;align-items:center}
 .loadChips button{min-height:34px!important;padding:0!important;font-size:12.5px!important;width:auto;min-width:0;white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .loadChips .signToggle{font-size:18px!important;font-weight:800;background:color-mix(in srgb,var(--gym,var(--accent)) 30%,transparent)!important;color:var(--txt)!important}
@@ -1387,19 +1387,21 @@ function startTimer(sec){
   restTimer.endAt=Date.now()+restTimer.remaining*1000;
   saveTimer();tickTimer();
 }
-function startCustomTimer(){
+/* Choosing a time only sets it; the one 開始 button starts it. Seconds over 59 carry into minutes. */
+function setTimerDuration(sec){
+  sec=Math.min(5999,Math.max(1,Math.round(sec)));
+  restTimer.duration=sec;restTimer.remaining=sec;restTimer.endAt=null;saveTimer();
+  const m=$('timerMin'),s=$('timerSec');if(m)m.value=Math.floor(sec/60);if(s)s.value=String(sec%60).padStart(2,'0');
+  tickTimer();
+}
+function setTimerFromInputs(){
   const sec=Math.round(num($('timerMin').value)*60+num($('timerSec').value));
-  if(sec<=0||sec>5999){toast('請輸入 1 秒到 99 分鐘');return}
-  startTimer(sec);
+  if(sec<=0){setTimerDuration(restTimer.duration);return}
+  setTimerDuration(sec);
 }
 function pauseTimer(){restTimer.remaining=timerLeft();restTimer.endAt=null;saveTimer();tickTimer()}
 function toggleTimer(){restTimer.endAt?pauseTimer():startTimer()}
 function resetTimer(){restTimer.endAt=null;restTimer.remaining=restTimer.duration;saveTimer();tickTimer()}
-function adjustTimer(delta){
-  if(restTimer.endAt)restTimer.endAt=Math.max(Date.now()+1000,restTimer.endAt+delta*1000);
-  else restTimer.remaining=Math.max(0,restTimer.remaining+delta);
-  saveTimer();tickTimer();
-}
 function timerDone(){
   restTimer.endAt=null;restTimer.remaining=0;saveTimer();
   showTimerAlarm(restTimer.duration);
@@ -1432,6 +1434,7 @@ function tickTimer(){
   $('timerToggle').textContent=running?'暫停':left<restTimer.duration&&left>0?'繼續':'開始';
   const card=$('timerCard');card.classList.toggle('running',running);card.classList.toggle('done',done);
   document.querySelectorAll('.timerPresets>button').forEach(button=>button.classList.toggle('active',Number(button.dataset.sec)===restTimer.duration));
+  const set=$('timerSet');if(set)set.disabled=running;
 }
 setInterval(()=>{if(restTimer.endAt)tickTimer()},250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickTimer()});
@@ -1512,12 +1515,11 @@ function timerCard(){
     <div class="grid"><button class="primary" id="swToggle" onclick="toggleStopwatch()">開始</button><button class="secondary" id="swSecond" onclick="stopwatchSecond()">計圈</button></div>
     <div class="lapList" id="swLaps"></div><p class="wakeNote" id="wakeNote" hidden>螢幕保持開啟中</p>`,'timerCard');
   const presets=[60,90,120,180];
-  return toolShell('timer','計時器','倒數模式 · 選常用時間或自己輸入',`${modeSwitch}
+  return toolShell('timer','計時器','倒數模式 · 選時間後按開始',`${modeSwitch}
     <div class="timerDial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="timerTrack" cx="60" cy="60" r="54"/><circle id="timerRing" class="timerRing" cx="60" cy="60" r="54"/></svg>
       <div class="timerReadout"><b id="timerClock" class="num">0:00</b><small id="timerState"></small></div></div>
-    <div class="timerAdjust"><button class="small secondary" onclick="adjustTimer(-15)">−15 秒</button><button class="small secondary" onclick="adjustTimer(15)">＋15 秒</button></div>
-    <div class="timerPresets">${presets.map(sec=>`<button class="small" data-sec="${sec}" onclick="startTimer(${sec})">${clock(sec)}</button>`).join('')}</div>
-    <div class="timerCustom"><label class="convertField"><input id="timerMin" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="分鐘"><span>分</span></label><span class="convertSwap">:</span><label class="convertField"><input id="timerSec" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="秒"><span>秒</span></label><button class="small secondary" onclick="startCustomTimer()">自訂開始</button></div>
+    <fieldset class="timerSet" id="timerSet"><div class="timerPresets">${presets.map(sec=>`<button type="button" class="small" data-sec="${sec}" onclick="setTimerDuration(${sec})">${clock(sec)}</button>`).join('')}</div>
+    <div class="timerCustom"><label class="convertField"><input id="timerMin" type="number" inputmode="numeric" min="0" max="99" placeholder="0" value="${Math.floor(restTimer.duration/60)}" aria-label="分鐘" onchange="setTimerFromInputs()"><span>分</span></label><span class="convertSwap">:</span><label class="convertField"><input id="timerSec" type="number" inputmode="numeric" min="0" max="59" placeholder="0" value="${String(restTimer.duration%60).padStart(2,'0')}" aria-label="秒" onchange="setTimerFromInputs()"><span>秒</span></label></div></fieldset>
     <div class="grid"><button class="primary" id="timerToggle" onclick="toggleTimer()">開始</button><button class="secondary" onclick="resetTimer()">重設</button></div><p class="wakeNote" id="wakeNote" hidden>螢幕保持開啟中</p>`,'timerCard');
 }
 /* ===== converter & 1RM ===== */
@@ -1705,7 +1707,7 @@ setInterval(()=>{if(cardioWatch.running){const el=$('cwTime');if(el)el.textConte
 function cardioEditor(e,i){
   const previous=e.speedUnit&&!hasCardioLevels(e)?`<p class="muted">原紀錄 ${esc(cardioValues(e).filter(v=>v!=null).join(' · '))}</p>`:'';
   const watch=tab==='work'&&!historyWork&&i===0?cardioWatchHTML(i):'';
-  return `<div class="panel"><h3>${esc(e.name)}</h3>${previous}${watch}<div class="grid">${[['speedLevel','速度段數'],...(cardioIncline(e)?[['inclineLevel','坡度段數']]:[])].map(([key,label])=>field(label,`<input aria-label="${label}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[key])}" oninput="setNumber(${i},'${key}',this)">`)).join('')}</div>${(()=>{const has=e.minutes!==''&&e.minutes!=null&&num(e.minutes)>0,[h,m,sec]=has?cardioSplit(e.minutes):[0,0,0],box=(k,val,label,max)=>`<input id="ct${k}${i}" aria-label="${label}" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${has&&(val||k==='M')?val:''}" oninput="setCardioTime(${i})"><small>${label}</small>`;return field('時間',`<span class="durIn cardioDur">${box('H',h,'時')}${box('M',m,'分',59)}${box('S',sec,'秒',59)}</span>`)})()}</div>`;
+  return `<div class="panel"><h3>${esc(e.name)}</h3>${previous}${watch}<div class="grid">${[['speedLevel','速度段數'],...(cardioIncline(e)?[['inclineLevel','坡度段數']]:[])].map(([key,label])=>field(label,`<input aria-label="${label}" type="number" inputmode="numeric" min="0" step="1" value="${esc(e[key])}" oninput="setNumber(${i},'${key}',this)">`)).join('')}</div>${(()=>{const has=e.minutes!==''&&e.minutes!=null&&num(e.minutes)>0,[h,m,sec]=has?cardioSplit(e.minutes):[0,0,0],box=(k,val,label,max)=>`<input id="ct${k}${i}" aria-label="${label}" type="number" inputmode="numeric" min="0"${max?` max="${max}"`:''} step="1" placeholder="0" value="${has&&(val||k==='M')?val:''}" oninput="setCardioTime(${i})" onchange="normCardioTime(${i})"><small>${label}</small>`;return field('時間',`<span class="durIn cardioDur">${box('H',h,'時')}${box('M',m,'分',59)}${box('S',sec,'秒',59)}</span>`)})()}</div>`;
 }
 function hasCardioLevels(e){return e.speedLevel!=null||e.inclineLevel!=null}
 function validCardioLevel(value){return value!==''&&value!=null&&Number.isInteger(Number(value))&&Number(value)>=0}
@@ -1894,7 +1896,7 @@ function setWorkTime(kind,value){
     if(time.startedAt&&time.endedAt)time.durationMs=null;
     else if(time.durationMs){if(kind==='start')time.endedAt=ms+time.durationMs;else{time.startedAt=ms-time.durationMs}time.durationMs=null}
   }
-  if(sameRecord(before.time,time))return;
+  if(sameRecord(before.time,time)){render();return}
   if(logDeletion(session,{beforeState:clone(before),afterState:{...clone(before),time}}))render();
 }
 function clearWorkTime(){
@@ -1911,7 +1913,7 @@ function setWorkDuration(){
   else if(time.endedAt){time.startedAt=time.endedAt-ms;time.durationMs=null}
   else time.durationMs=ms;
   time.timed=null;
-  if(sameRecord(before.time,time))return;
+  if(sameRecord(before.time,time)){render();return}
   if(logDeletion(session,{beforeState:clone(before),afterState:{...clone(before),time}}))render();
 }
 function timeEditor(session){
@@ -1920,7 +1922,7 @@ function timeEditor(session){
   return `<div class="sectionHead"><h2 class="sectionTitle">訓練時間</h2>${any?'<button type="button" class="small gymBtn" onclick="clearWorkTime()">清除時間</button>':''}</div><section class="panel timeEdit">
     <label class="timeRow"><span>開始</span><input type="time" value="${timeInputValue(session.startedAt)}" onchange="setWorkTime('start',this.value)"></label>
     <label class="timeRow"><span>結束</span><input type="time" value="${timeInputValue(session.endedAt)}" onchange="setWorkTime('end',this.value)"></label>
-    <div class="timeRow"><span>時長</span><span class="durIn"><input id="durH" type="number" inputmode="numeric" min="0" placeholder="0" value="${mins!=null?Math.floor(mins/60):''}" onchange="setWorkDuration()"><small>小時</small><input id="durM" type="number" inputmode="numeric" min="0" placeholder="0" value="${mins!=null?mins%60:''}" onchange="setWorkDuration()"><small>分</small></span></div>
+    <div class="timeRow"><span>時長</span><span class="durIn"><input id="durH" type="number" inputmode="numeric" min="0" placeholder="0" value="${mins!=null?Math.floor(mins/60):''}" onchange="setWorkDuration()"><small>小時</small><input id="durM" type="number" inputmode="numeric" min="0" max="59" placeholder="0" value="${mins!=null?mins%60:''}" onchange="setWorkDuration()"><small>分</small></span></div>
     <p class="timeHint">填開始和結束會自動算時長；填開始（或結束）和時長會自動算出另一個時間；也可以只填時長。</p>
   </section>`;
 }
@@ -2028,6 +2030,11 @@ function cardioSplit(min){const t=Math.round((Number(min)||0)*60);return [Math.f
 function cardioTime(min){const [h,m,s]=cardioSplit(min);if(!h&&!s)return `${m} 分鐘`;return [h?`${h} 時`:'',m||(h&&s)?`${m} 分`:'',s?`${s} 秒`:''].filter(Boolean).join(' ')}
 function cardioTimeHTML(min){const [h,m,s]=cardioSplit(min);return h?`${h}<small>時</small>${m}<small>分</small>`:`${m}<small>分</small>${s?`${s}<small>秒</small>`:''}`}
 function minutesFrom(h,m,s){const total=num(h)*3600+num(m)*60+num(s);return total?String(Number((total/60).toFixed(6))):''}
+function normCardioTime(i){
+  const e=draft()?.entries[i];if(!e||!num(e.minutes))return;
+  const [h,m,sec]=cardioSplit(e.minutes);
+  [['H',h],['M',m],['S',sec]].forEach(([k,v])=>{const el=$(`ct${k}${i}`);if(el)el.value=v||(k==='H'?'':v)});
+}
 function setCardioTime(i){const v=k=>$(`ct${k}${i}`)?.value||'';changeEntry(i,'minutes',minutesFrom(v('H'),v('M'),v('S')))}
 function cardioValues(e){
   const levels=hasCardioLevels(e)||!e.speedUnit;
@@ -2260,7 +2267,7 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.10，重新載入 App">V1.0.10 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.11，重新載入 App">V1.0.11 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
