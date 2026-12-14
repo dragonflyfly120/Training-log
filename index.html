@@ -45,8 +45,6 @@ button.danger:active{background:#48272b}
 .gymLabel{display:inline-block;border-radius:5px;padding:2px 6px;background:var(--gym-bg,#30343b);color:var(--gym-text,#d7dce3);font-size:12px}
 
 
-.homeCounts{font-variant-numeric:tabular-nums;text-align:center}
-.homeCounts b{color:var(--accent);font-size:24px}
 button.primary,.seg button.active{color:var(--accent-ink,#15200b)}
 body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .colorPreference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;margin:0;font-size:15px;color:var(--txt)}
@@ -57,8 +55,6 @@ body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .calDay.hasWorkout.today b{color:var(--txt)}
 .calDay.selected{box-shadow:inset 0 0 0 2px var(--txt)}
 
-.homeWelcome{margin:14px 0 16px;padding:16px;border-inline-start:3px solid var(--accent)}
-.homeWelcome h2{margin:0 0 5px;font-size:20px}
 .homeSlogan{margin:0;color:var(--accent);font-weight:650;overflow-wrap:anywhere}
 .weightCalendar .calDay{min-height:48px}
 .weightCalendar .dailyWeight{font-variant-numeric:tabular-nums;font-size:11px;line-height:1.2}
@@ -142,7 +138,7 @@ button.small{min-height:36px;border-radius:11px;padding:7px 13px;font-size:13.5p
 .nav button.active{background:transparent;color:var(--accent)}
 .nav button:active:not(:disabled){transform:scale(.94);filter:none}
 /* typography helpers */
-.total,.recordTable,.summary-weight,.homeCounts,.calDay b{font-variant-numeric:tabular-nums}
+.total,.recordTable,.summary-weight,.calDay b{font-variant-numeric:tabular-nums}
 /* tags */
 .partLabel{background:color-mix(in srgb,var(--part-text,#d7dce3) 14%,transparent);color:var(--part-text,#d7dce3);border-radius:7px;padding:2px 7px;font-size:12px;font-weight:600;letter-spacing:.02em}
 .gymLabel{background:color-mix(in srgb,var(--gym-text,#d7dce3) 14%,transparent);border-radius:7px;font-weight:600}
@@ -153,10 +149,7 @@ button.small{min-height:36px;border-radius:11px;padding:7px 13px;font-size:13.5p
 
 
 /* home */
-.homeWelcome{border:0;padding:20px 18px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--panel)),var(--panel) 62%)}
-.homeWelcome h2{font-size:22px;font-weight:700;margin-bottom:6px}
 .homeSlogan{font-weight:600;font-size:15px}
-.homeCounts b{font-size:28px;font-weight:700}
 
 /* tables & lists */
 .recordTable th{color:var(--faint);font-size:11.5px;font-weight:600;letter-spacing:.04em}
@@ -195,17 +188,8 @@ details.panel>summary{min-height:24px}
 .panel .panel .seg button{background:transparent}.panel .panel .seg button.active{background:#46464d}
 header h1{flex:1;min-width:0}
 header>button.small{flex:none;white-space:nowrap}
-.homeCounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:left;padding:14px 4px}
-.homeCounts>div{padding:2px 12px;border-inline-start:.5px solid var(--line)}
-.homeCounts>div:first-child{border:0}
-.homeCounts small{display:block;font-size:12px;margin-bottom:2px}
-.homeCounts b{font-size:26px;line-height:1.1;color:var(--txt)}
-.homeCounts>div:first-child b{color:var(--accent)}
-.homeCounts span{font-size:12px;color:var(--muted);margin-inline-start:3px}
-.homeStart{margin:4px 0 8px}
 .activeWorkout h2{margin:2px 0 4px}
 .activeWorkout .primary{margin-top:14px}
-.versionButton{font-size:12px!important;color:var(--muted)!important}
 .seg>button{background:transparent!important}
 .seg>button.active{background:#3a3a40!important}
 .panel .panel .seg>button.active{background:#4a4a51!important}
@@ -331,8 +315,6 @@ h1,h2,h3,b,.summary-weight,.lastTime,.menuText,.exerciseCardHeading{word-break:k
 button.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%,#fff),var(--accent) 48%,color-mix(in srgb,var(--accent) 86%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.18),0 8px 22px -10px color-mix(in srgb,var(--accent) 75%,transparent)}
 /* chrome title & numbers */
 .chrome{background:linear-gradient(180deg,#ffffff 0%,#e4e6eb 38%,#9a9ea8 52%,#d9dce2 70%,#f6f7f9 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.homeCounts b{background:linear-gradient(180deg,#fff,#b9bcc4);-webkit-background-clip:text;background-clip:text;color:transparent}
-.homeCounts>div:first-child b{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 60%,#fff),var(--accent));-webkit-background-clip:text;background-clip:text}
 /* metallic badges with sheen */
 .prBadge{background:linear-gradient(135deg,#fff3c4 0%,#ffd36a 28%,#e0a53a 52%,#ffe39a 74%,#c98d2a 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 10px -3px rgba(255,190,70,.55)}
 .nav button.active svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 55%,transparent))}
@@ -391,8 +373,6 @@ input:disabled,select:disabled,.lockedSpec{opacity:.38!important;color:var(--mut
 .grid.three label{overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.seg>.segThumb{transition:none}}
 /* ---- pass 5: motion, home cards, wordmark ---- */
-.wordmark{font-size:31px;font-weight:800;letter-spacing:-.035em;line-height:1.05;white-space:nowrap}
-.wordmark .wordmarkLight{font-weight:300;letter-spacing:-.02em;color:color-mix(in srgb,var(--accent) 78%,#fff)}
 header>div>.eyebrow{min-height:16px}
 header{min-height:64px}
 /* details */
@@ -437,7 +417,6 @@ tr.justSaved{animation:rowIn .35s cubic-bezier(.2,.8,.2,1) both}
 .homeCard:active{transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){.toast,.toast.out,tr.justSaved,tr.justSaved>td,.recordBlock.cardPulse,.exerciseMenuOptions:not([hidden]),.actionDialog[open]{animation:none}}
 /* ---- pass 6: tools, swipe, empty states, home card v2 ---- */
-.wordmark .wordmarkLight{font-weight:inherit;letter-spacing:inherit;color:transparent}
 /* home card v2: gym chip + soft tint, compact */
 .homeCard{padding:14px 16px 12px;margin:0 0 10px;border-radius:18px;background:radial-gradient(95% 130% at 100% 0%,color-mix(in srgb,var(--gym,#888) 22%,transparent),transparent 62%),linear-gradient(180deg,#1a1a1e,#141417)!important;transform:translateX(var(--sx,0px)) scale(var(--press,1));transition:transform .32s cubic-bezier(.2,.8,.2,1);position:relative;z-index:1;touch-action:pan-y}
 .homeCard:active{transform:translateX(var(--sx,0px)) scale(.985)}
@@ -551,7 +530,7 @@ body:has(.modeBar) .toast{top:calc(74px + env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){.homeCard,#records tr>td,.swipeActions,.timerRing,.weekTrack>span{transition:none!important}}
 /* ---- pass 7 ---- */
 :root{--num-font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
-.num,.homeCounts b,.overviewStats b,.homeCardDate b,.timerReadout b,.calDay b,.summary-weight b,.recordTable td b,.homeCounts b{font-family:var(--num-font)}
+.num,.overviewStats b,.homeCardDate b,.timerReadout b,.calDay b,.summary-weight b,.recordTable td b,.homeCounts b{font-family:var(--num-font)}
 /* history cards: date tile */
 .historyCard{display:flex;gap:14px;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px 12px 12px;border-radius:18px;min-height:0;font-weight:400;color:var(--txt);background:linear-gradient(180deg,#19191d,#141417)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.07);transform:translateX(var(--sx,0px));transition:transform .32s cubic-bezier(.2,.8,.2,1);position:relative;z-index:1;touch-action:pan-y}
 .historyCard.swiping{transition:none}
@@ -821,9 +800,6 @@ div:has(>.cardioDur){margin-top:14px}
 .activeBtns>button{min-height:52px!important;height:52px;border-radius:15px!important;font-size:16.5px!important;font-weight:700!important;padding:0!important}
 .activeWorkout .activeBtns button.activeGo:not(:disabled){margin-top:0}
 .activeEnd{min-height:52px;border-radius:15px;background:rgba(255,255,255,.08)!important;color:var(--txt);box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
-.noActive{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px!important;text-align:center}
-.noActive p{margin:0;color:var(--muted);font-size:14.5px}
-.noActive .homeStart{margin:0!important}
 #app.trainingPage .lastTime{background:color-mix(in srgb,var(--gym) 15%,transparent)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--gym) 35%,transparent)}
 #app.trainingPage .lastTime span{color:color-mix(in srgb,var(--gym) 85%,#fff)!important}
 .partText{display:grid!important;place-items:center;height:36px}
@@ -913,6 +889,109 @@ div:has(>.cardioDur){margin-top:14px}
 .settingsBar .backBtn svg{width:22px;height:22px}
 .settingsBar+header,.modeBar+header{margin-top:4px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+</style><style id="finish">
+/* Explicit theme tokens for translucent layers, independent of the legacy colour conversion. */
+:root{
+  --ice:#81aaff;--muted:#acb3c0;--faint:#959ead;--surface:#22262e;
+  --sheet:#171b22;--glass:rgba(26,31,40,.79);--rim:rgba(255,255,255,.14);
+  --glint:rgba(255,255,255,.26);--shadow:rgba(0,0,0,.32);
+  --link:color-mix(in srgb,var(--accent) 76%,white);--ink:#fff;
+  --depth:inset 0 1px 0 var(--rim),inset 0 0 0 .6px var(--line),0 5px 16px -10px var(--shadow);
+}
+:root[data-theme=light]{
+  --ice:#336bd3;--muted:#576273;--faint:#657081;--surface:#eef1f5;
+  --sheet:#fff;--glass:rgba(251,253,255,.82);--rim:rgba(85,100,134,.14);
+  --glint:rgba(255,255,255,.86);--shadow:rgba(39,62,92,.16);
+  --link:color-mix(in srgb,var(--accent) 46%,#091526);--ink:#11233c;
+}
+body{min-height:100svh}
+body::before{content:"";position:fixed;pointer-events:none;z-index:-1;inset:0 0 auto;height:520px;background:radial-gradient(90% 70% at 88% 0%,color-mix(in srgb,var(--ice) 10%,transparent),transparent),radial-gradient(80% 60% at 5% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent)}
+#app{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+#app>.panel:not(.activeWorkout,.summaryOverview,.exercise-summary),#app .menuList{background:var(--sheet);box-shadow:var(--depth);border-radius:21px}
+#app .menuIcon{color:var(--link);border-radius:12px;width:36px;height:36px}
+#app .menuList>button{min-height:74px}
+#app .menuList>button+button::before{left:65px}
+#app .seg:not(.colored) button:not(.active){color:var(--muted)!important}
+[data-theme=light] .seg:not(.colored)>.segThumb{background:white;box-shadow:0 1px 4px var(--shadow)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+#app .modeBar{background:linear-gradient(var(--glass) 12%,color-mix(in srgb,var(--glass) 78%,transparent))!important}
+#app .modeBar .iconButton{border-radius:50%}
+#app .liveCtl>.livePause:not(.paused){background:#ffcf71!important}
+#app .liveCtl>.liveEnd{background:#cb3e4f!important}
+#app .liveCtl>.livePause.paused{color:var(--accent-ink)!important}
+#app .activeWorkout,#app .summaryOverview,#app .homeCard{
+  background:radial-gradient(95% 140% at 100% 0%,color-mix(in srgb,var(--gym) 20%,transparent),transparent 76%),linear-gradient(115deg,color-mix(in srgb,var(--gym) 6%,var(--sheet)),var(--sheet))!important;
+  box-shadow:var(--depth)!important;border-radius:21px;
+}
+#app .homeCard{padding:16px 17px 13px;margin-bottom:12px}
+#app .homeCardWhen i{color:var(--muted)}
+#app .homeCardDate b{font-size:23px}
+#app .homeCardGym,#app .gymChip{color:color-mix(in srgb,var(--gym) 45%,var(--ink))!important;background:color-mix(in srgb,var(--gym) 15%,var(--sheet))!important;box-shadow:inset 0 0 0 .6px color-mix(in srgb,var(--gym) 37%,transparent)!important}
+#app .homeCardGym::before,#app .gymChip::before{background:var(--gym)!important;box-shadow:none;opacity:1}
+#app .homeCardNames>span{color:var(--txt)}
+#app .activeWorkout>.liquid{inset:-15%;filter:blur(18px)}
+#app .activeWorkout .liquid i{background:radial-gradient(closest-side,color-mix(in srgb,var(--gym) 31%,transparent),transparent)}
+#app .activeWorkout .activeStats,#app .activeTime small{color:color-mix(in srgb,var(--txt) 80%,transparent)}
+[data-theme=light] .activeWorkout.running .liveLamp{color:#006649}
+[data-theme=light] .activeWorkout.paused .liveLamp{color:#915000}
+[data-theme=light] .activeWorkout.ended .liveLamp{color:#aa2333}
+/* Floating tab bar. Its lens stays mounted across page changes. */
+#nav{
+  width:calc(100% - 28px);max-width:540px;margin:auto;bottom:calc(10px + env(safe-area-inset-bottom));
+  border:1px solid var(--rim);border-radius:40px;padding:5px;isolation:isolate;z-index:25;
+  background:linear-gradient(155deg,rgba(255,255,255,.07),transparent 60%),var(--glass)!important;
+  box-shadow:inset 0 1px 0 var(--glint),inset 0 -1px 0 var(--line),0 8px 28px var(--shadow);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+}
+#nav::before{content:"";position:absolute;z-index:-1;inset:5px auto 5px 5px;width:calc((100% - 10px)/5);border-radius:32px;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 19%,transparent),color-mix(in srgb,var(--accent) 7%,transparent));
+  box-shadow:inset 0 1px 0 var(--glint),inset 0 0 0 .65px var(--rim),0 1px 3px var(--shadow);
+  transform:translateX(calc(var(--page) * 100%));transition:transform .37s cubic-bezier(.22,1.16,.39,1)}
+#nav button{min-height:53px;min-width:0;padding:4px 0;justify-content:center;gap:2px;color:var(--muted);font-size:11px;border-radius:32px}
+#nav button.active{color:var(--link)}
+#nav button svg{width:23px;height:23px;filter:none}
+#nav button.active svg{stroke-width:2}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){#nav,#app .modeBar{background:var(--sheet)!important}}
+@media(prefers-reduced-transparency:reduce){#nav,#app .modeBar{background:var(--sheet)!important;backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* Home */
+[data-theme=light] #app.trainingPage .lastTime span{color:color-mix(in srgb,var(--gym) 44%,#102039)!important}
+#app .gymCounts .gymChip b{color:inherit}
+.brandBar{margin:0 0 12px}
+.brandBar h1{font-size:23px;letter-spacing:-.045em;font-weight:780}
+.brandBar h1 span{font-weight:400;letter-spacing:-.035em}
+.brandBar .versionButton{width:auto;flex:none;background:transparent;min-height:40px;padding:0 2px;font-size:12px;font-variant-numeric:tabular-nums}
+.dashboard{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;
+  background:radial-gradient(90% 90% at 100% 0%,color-mix(in srgb,var(--ice) 23%,transparent),transparent 76%),linear-gradient(155deg,color-mix(in srgb,var(--accent) 10%,var(--sheet)),var(--sheet) 65%);
+  box-shadow:var(--depth);padding:20px 15px 12px}
+.crest{position:absolute;right:-2%;top:0;width:106%;height:145px;z-index:-1;pointer-events:none;animation:tideIn 1s var(--ease) both}
+@keyframes tideIn{from{transform:translateY(8px);opacity:.25}}
+.greeting{padding:0 4px}
+.greeting time{font-size:12.5px;color:var(--muted);font-weight:550}
+.greeting h2{font-size:clamp(19px,5.9vw,26px);margin:6px 0 4px;letter-spacing:-.035em;line-height:1.3}
+.greeting h2 span{margin-left:7px;letter-spacing:.01em;white-space:nowrap}
+.greeting .homeSlogan{font-size:14px;font-weight:550;color:var(--link);text-shadow:0 1px 6px var(--sheet)}
+.weekLine,.metrics{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:16px -4px 10px}
+.weekLine button,.metrics button,.recentHead button{background:transparent;box-shadow:none;padding:0;min-width:0}
+.weekLine button{display:grid;place-items:center;gap:3px;line-height:1.2}
+.weekLine small{font-size:12px;font-weight:500}
+.weekLine b{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.weekLine .current b{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 14px -4px color-mix(in srgb,var(--accent) 50%,transparent)}
+.weekLine span{height:6px;display:flex;gap:2px}
+.weekLine i{width:5px;height:5px;border-radius:50%;background:var(--gym)}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid var(--line);padding-top:12px}
+.metrics button{border-radius:0;color:var(--muted);font-size:12px;font-weight:500}
+.metrics button+button{border-left:1px solid var(--line)}
+.metrics span{display:block}
+.metrics strong{font-size:25px;color:var(--txt);font-weight:650;margin-right:4px;line-height:1.35;font-variant-numeric:tabular-nums}
+.metrics button:nth-child(-n+2) strong{color:var(--link)}
+button.primary.homeStart{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:14px 0 0;border-radius:18px;min-height:54px;background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 85%,white),var(--accent));box-shadow:inset 0 1px 0 var(--glint),0 5px 20px -10px color-mix(in srgb,var(--accent) 55%,transparent)}
+.homeStart svg{width:21px;height:21px}
+.recentHead{display:flex;align-items:center;justify-content:space-between;margin:15px 1px 6px}
+.recentHead h2{margin:0}
+.recentHead button{width:auto;flex:none;color:var(--link);font-size:14px;display:flex;align-items:center;gap:6px}
+.recentHead span{font-size:20px}
+@media(max-width:360px){.brandBar h1{font-size:20px}.dashboard{padding-inline:12px}.greeting h2{font-size:19px}#nav{width:calc(100% - 14px)}}
+@media(prefers-reduced-motion:reduce){#nav::before,.activeWorkout.ended{transition:none!important}.crest,.liveLamp::before,.liveDot::before,.calendar.slideNext,.calendar.slidePrev{animation:none!important}}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
 const SEED={胸:['臥推 啞鈴 平板','臥推 啞鈴 上斜','胸推 器械 平板','胸推 器械 上斜','臥推 器械','臥推 史密斯 平板','臥推 史密斯 上斜','蝴蝶機夾胸'],背:['引體向上','滑輪下拉 寬握','滑輪下拉 窄握','水平划船 cable','器械划船 反手','器械下拉 反手','Tbar'],肩:['肩推 啞鈴','肩推 史密斯','肩推 器械','側飛鳥 啞鈴','側飛鳥 cable','側飛鳥 器械','蝴蝶機後飛鳥','面拉 cable'],手臂:['二頭 啞鈴','二頭 牧師椅','二頭 器械','三頭 直下 cable','三頭 過頭 cable'],腹:['跪姿捲腹 cable','懸吊捲腹','捲側腹','捲下腹','直捲腹 器械','側捲腹 器械']};
@@ -2305,26 +2384,35 @@ function dispDate(iso,withYear=false){
   const weekday='日一二三四五六'[new Date(y,m-1,d).getDay()];
   return `${withYear||y!==new Date().getFullYear()?y+'/':''}${m}/${d} 週${weekday}`;
 }
+function openPeriod(view,anchor,selected=''){
+  historyGym=historyPart=historyEx='';historyPROnly=false;
+  historyView=view;month=anchor.slice(0,7);week=weekStart(anchor);day=selected;
+  historySortKey='date';historySort='desc';historyRange.unit='all';historyMenu='';
+  show('history');
+}
 function homeCounts(){
-  const date=today();
-  const [year,month]=date.split('-').map(Number);
-  const thisWeek=weekStart(date),previousWeekStart=isoShift(thisWeek,-7);
-  const monthStart=date.slice(0,7);
-  const previousMonth=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7);
-  const completed=db.sessions.filter(session=>session.sets.length&&session.date<=date);
-  const counts=[
-    ['本週',session=>session.date>=thisWeek],
-    ['本月',session=>session.date.startsWith(monthStart)],
-    ['上週',session=>session.date>=previousWeekStart&&session.date<thisWeek],
-    ['上月',session=>session.date.startsWith(previousMonth)],
-  ];
-  return `<div class="panel homeCounts">${counts.map(([label,matches])=>`<div><small>${label}</small><b>${completed.filter(matches).length}</b><span>次</span></div>`).join('')}</div>`;
+  const date=today(),start=weekStart(date),last=isoShift(start,-7);
+  const currentMonth=date.slice(0,7),previous=isoShift(currentMonth+'-01',-1).slice(0,7);
+  const completed=db.sessions.filter(s=>s.sets.length&&s.date<=date);
+  const count=test=>completed.filter(s=>test(s.date)).length;
+  const metric=(view,anchor,label,n)=>`<button onclick="openPeriod('${view}','${anchor}')" aria-label="查看${label}訓練，共 ${n} 次"><span>${label}</span><strong class="num">${n}</strong>次</button>`;
+  const days=Array.from('日一二三四五六',(label,i)=>{
+    const key=isoShift(start,i),sessions=completed.filter(s=>s.date===key);
+    const gyms=[...new Set(sessions.map(s=>s.gym))];
+    return `<button class="weekDay${key===date?' current':''}" onclick="openPeriod('week','${key}','${key}')" aria-label="${key}，${sessions.length} 次訓練 ${esc(gyms.join('、'))}"><small>${label}</small><b>${Number(key.slice(-2))}</b><span>${gyms.map(g=>`<i style="--gym:${preferredColor('gyms',g)}"></i>`).join('')}</span></button>`;
+  }).join('');
+  return `<div class="weekLine">${days}</div><div class="metrics">
+    ${metric('week',start,'本週',count(d=>d>=start))}
+    ${metric('calendar',currentMonth+'-01','本月',count(d=>d.startsWith(currentMonth)))}
+    ${metric('week',last,'上週',count(d=>d>=last&&d<start))}
+    ${metric('calendar',previous+'-01','上月',count(d=>d.startsWith(previous)))}
+  </div>`;
 }
 function recentWorkouts(){
   const recent=[...db.sessions].reverse().filter(session=>session.sets.length&&session.date<=today()&&session.id!==endingId)
     .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   if(!recent.length)return `<section><h2>最近訓練</h2>${emptyState('chart','最近還沒有訓練','完成的訓練會出現在這裡')}</section>`;
-  return `<section><h2>最近訓練</h2>${homeSessionCards(recent)}</section>`;
+  return `<section><div class="recentHead"><h2>最近訓練</h2><button onclick="openPeriod('list',today())">查看全部 <span aria-hidden="true">›</span></button></div>${homeSessionCards(recent)}</section>`;
 }
 function relativeDay(iso){
   const diff=Math.round((new Date(today()+'T00:00')-new Date(iso+'T00:00'))/86400000);
@@ -2347,7 +2435,17 @@ function homeSessionCards(ss,parent='history'){
     </button>`;
   }).join('');
 }
-function home(){return `<header><div><div class="eyebrow">${esc(dispDate(today(),true))}</div><h1 class="wordmark"><span class="chrome">Dragonfy</span> <span class="chrome wordmarkLight">Training</span></h1></div><button class="small secondary versionButton" onclick="reloadApp()" aria-label="V1.0.19，重新載入 App">V1.0.19 ↻</button></header><section class="panel homeWelcome"><h2>Welcome back 任晏廷</h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p></section>${homeCounts()}${activeWorkoutCard()}${recentWorkouts()}`}
+// A static contour field. Only the layer moves, so scrolling doesn't redraw the paths.
+const crest=`<svg class="crest" aria-hidden="true" viewBox="0 0 360 150" preserveAspectRatio="none" fill="none">
+  <defs><linearGradient id="tide"><stop stop-color="var(--accent)" stop-opacity="0"/><stop offset=".4" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".72" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--ice)"/></linearGradient></defs>
+  <g stroke="url(#tide)" stroke-width=".85">${Array.from({length:28},(_,i)=>`<path d="M70 ${95+i} C180 ${5+i*5} 222 ${176-i*4} 279 ${61-i*1.6} S370 ${42+i*4} 390 ${-35+i*4}" opacity="${.84-i*.024}"/>`).join('')}</g></svg>`;
+function home(){
+  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1><button class="versionButton" onclick="reloadApp()" aria-label="V1.1.0，重新載入 App">V1.1.0 ↻</button></header>
+    <section class="dashboard">${crest}<div class="greeting">
+      <time datetime="${today()}">${esc(dispDate(today(),true))}</time>
+      <h2>Welcome back<span>任晏廷</span></h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p>
+    </div>${homeCounts()}</section>${activeWorkoutCard()}${recentWorkouts()}`;
+}
 function endActiveWorkout(){
   const a=db.active;if(!a)return;
   if(!a.sets.length){discardEmpty();return}
@@ -2357,11 +2455,11 @@ function endActiveWorkout(){
 function activeWorkoutCard(){
   const ending=!db.active&&endingSnap?endingSnap.session:null;
   const a=db.active||ending;
-  if(!a)return `<section><h2>進行中的訓練</h2><div class="panel noActive"><p>目前沒有進行中的訓練</p><button class="primary homeStart" onclick="beginSetup()">＋ 新增訓練</button></div></section>`;
+  if(!a)return `<button class="primary homeStart" onclick="beginSetup()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新增訓練</button>`;
   const state=ending?'ended':isPaused(a)?'paused':'running';
   const phase=(state==='paused'?a.pauses.at(-1).from:Date.now())%3600000;
   const lamp={running:'進行中',paused:'已暫停',ended:endingSnap?.kind==='cancel'?'已取消':'已結束'}[state];
-  return `<section><h2>進行中的訓練</h2><div class="panel activeWorkout ${state}"${ending?'':` role="link" tabindex="0" aria-label="進入訓練頁" onclick="if(!event.target.closest('button'))show('work')" onkeydown="if(event.key==='Enter'&&event.target===this)show('work')"`} style="--gym:${esc(preferredColor('gyms',a.gym))};--phase:-${phase}ms"><div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="activeTop"><span class="liveLamp">${lamp}</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p>${(()=>{const t=sessionTiming(a);if(!t)return '';return `<div class="activeTime"><span><small>${ending?'總時間':'已訓練'}</small><b${liveSince(t)}>${liveText(t.ms)}</b></span>${(r=>r&&!ending?`<span><small>已休息</small><b${r.ticking?` data-live-since="${r.since}"`:''}>${liveText(r.ms)}</b></span>`:'')(restTiming(a))}</div>`})()}${ending?`<p class="endedNote">${esc(endingSnap.note)}</p>`:liveControls(a)}</div></section>`;
+  return `<section aria-label="訓練狀態"><div class="panel activeWorkout ${state}"${ending?'':` role="link" tabindex="0" aria-label="進入訓練頁" onclick="if(!event.target.closest('button'))show('work')" onkeydown="if(event.key==='Enter'&&event.target===this)show('work')"`} style="--gym:${esc(preferredColor('gyms',a.gym))};--phase:-${phase}ms"><div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="activeTop"><span class="liveLamp">${lamp}</span><span class="gymChip">${esc(a.gym)}</span></div><h3 class="activeDate">${esc(dispDate(a.date,true))}</h3><p class="activeStats">${group(a).length} 個動作<i>·</i>已儲存 ${a.sets.length} 組</p>${(()=>{const t=sessionTiming(a);if(!t)return '';return `<div class="activeTime"><span><small>${ending?'總時間':'已訓練'}</small><b${liveSince(t)}>${liveText(t.ms)}</b></span>${(r=>r&&!ending?`<span><small>已休息</small><b${r.ticking?` data-live-since="${r.since}"`:''}>${liveText(r.ms)}</b></span>`:'')(restTiming(a))}</div>`})()}${ending?`<p class="endedNote">${esc(endingSnap.note)}</p>`:liveControls(a)}</div></section>`;
 }
 function beginSetup(){if(tab==='setup')return;if(db.active){show('work');return}startDate=today();startGym=sel().gym;show('setup')}
 let startTimed=true;
@@ -3579,8 +3677,8 @@ function customColor(group,key,preferences=db.colorPreferences){
   return validHex(color)?color:null;
 }
 function preferredColor(group,key,preferences=db.colorPreferences){
-  const gymDefaults={factory:'#afd9ff',morefit:'#ffb6db',other:'#d7dce3'};
-  const defaults={app:{accent:'#b8f577',background:'#0b0b0d'},parts:DEFAULT_PART_COLORS,types:DEFAULT_TYPE_COLORS};
+  const gymDefaults={factory:'#77baff',morefit:'#ff93bf',other:'#d7dce3'};
+  const defaults={app:{accent:'#68e2c1',background:'#0b0b0d'},parts:DEFAULT_PART_COLORS,types:DEFAULT_TYPE_COLORS};
   const palette=defaults[group];
   return customColor(group,key,preferences)||(group==='gyms'?gymDefaults[gymColor(key)]:palette&&Object.hasOwn(palette,key)?palette[key]:'#d7dce3');
 }
@@ -3633,7 +3731,6 @@ body{background:#f2f2f7!important}
 .nav{background:rgba(250,250,252,.82)!important}
 .modeBar{background:linear-gradient(180deg,rgba(242,242,247,.55),rgba(242,242,247,.2))!important}
 .panel,.homeCard,.historyCard{box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px -10px rgba(0,0,0,.18)}
-.wordmark .chrome{background:none!important;-webkit-text-fill-color:#1c1c1e!important;color:#1c1c1e!important;filter:none!important;text-shadow:none!important}
 .seg button:not(.active){color:#6c6c74!important}
 .seg.colored button:not(.active){color:color-mix(in srgb,var(--c,#888) 60%,#000)!important}
 :root{--cell-mix:82%}
@@ -3876,11 +3973,18 @@ function bodyWeight(){
     ${records.length&&bodyWeightView==='chart'?`<section class="panel weightList"><h2>每日紀錄</h2>${[...records].reverse().map(item=>`<div class="setrow row between"><div class="grow"><time datetime="${item.date}">${item.date}</time><p><b>${item.kg} kg</b></p></div><button class="small" type="button" data-date="${item.date}" onclick="selectWeightDate(this.dataset.date);$('bodyWeightKg').focus()">修改</button><button class="small danger secondary" type="button" data-date="${item.date}" onclick="removeBodyWeight(this.dataset.date)">刪除</button></div>`).join('')}</section>`:''}`;
 }
 const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',training:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',records:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',tools:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();let views={home,setup,work,records,history,settings,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
+function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history,settings,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
-nav.innerHTML=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']].map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();initWheels();fitLiveBadge();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
+const navItems=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']];
+nav.style.setProperty('--page',Math.max(0,navItems.findIndex(([key])=>key===activeNav)));
+nav.setAttribute('aria-label','主要導覽');
+if(previous&&previous!==tab&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  $('app').getAnimations().filter(a=>a.id==='pageIn').forEach(a=>a.cancel());
+  $('app').animate([{opacity:.48},{opacity:1}],{id:'pageIn',duration:210,easing:'ease-out'});
+}
+nav.innerHTML=navItems.map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();initWheels();fitLiveBadge();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
