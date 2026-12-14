@@ -96,7 +96,6 @@ body{background:color-mix(in srgb,var(--background-tone,var(--bg)) 42%,#101214)}
 .mixedMovement+.mixedMovement{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 .mixedMovement .exerciseCardHeading{margin-bottom:5px}
 
-.clearFilters{margin-top:6px}
 
 /* ===== Design system v1 (Claude) — refined dark, iOS-native feel ===== */
 :root{--bg:#0b0b0d;--panel:#161619;--surface:#1f1f23;--surface-2:#2a2a2f;--line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.14);--txt:#f5f5f7;--muted:#8e8e96;--faint:#5c5c63;--danger:#ff6961;--radius:18px;--ease:cubic-bezier(.2,.8,.2,1)}
@@ -783,11 +782,6 @@ header.modeHeader{display:block}
 .headTools .recoverBtn{width:auto!important;padding:0 12px!important;gap:5px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;white-space:nowrap}
 .headTools .recoverBtn svg{width:17px;height:17px;flex:none}
 .exResultMeta{display:flex;align-items:center;gap:8px}
-.searchPanel{margin:0 0 12px}
-.searchPanel>summary{display:flex;align-items:center;gap:9px;list-style:none;color:var(--txt);font-weight:600;font-size:15px}
-.searchPanel>summary::-webkit-details-marker{display:none}
-.searchIcon{width:19px;height:19px;flex:none;color:var(--muted)}
-.searchOn{margin-left:auto;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .exercise-summary.exResult.panel{border-radius:18px;background:radial-gradient(140% 160% at 100% 0%,color-mix(in srgb,var(--gym,#888) 40%,transparent),transparent 64%),linear-gradient(200deg,color-mix(in srgb,var(--gym,#888) 15%,#1a1a1e),#141417 78%)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym,#888) 42%,transparent),0 1px 0 rgba(0,0,0,.4)!important}
 div:has(>.cardioDur){margin-top:14px}
 .cardioDur{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto}
@@ -992,6 +986,59 @@ button.primary.homeStart{display:flex;align-items:center;justify-content:center;
 .recentHead span{font-size:20px}
 @media(max-width:360px){.brandBar h1{font-size:20px}.dashboard{padding-inline:12px}.greeting h2{font-size:19px}#nav{width:calc(100% - 14px)}}
 @media(prefers-reduced-motion:reduce){#nav::before,.activeWorkout.ended{transition:none!important}.crest,.liveLamp::before,.liveDot::before,.calendar.slideNext,.calendar.slidePrev{animation:none!important}}
+/* History search and calendar */
+.barTitle{flex:1;margin:0;font-size:22px;letter-spacing:-.03em}
+#app .modeBar .recoverBtn{border-radius:20px}
+.lookupBar{position:relative;margin:4px 0 12px}
+.lookupInput{position:absolute;inset:0 54px auto 0;display:flex;align-items:center;color:var(--muted)}
+.lookupInput svg{width:18px;height:18px;position:absolute;left:13px;pointer-events:none}
+#findTraining{min-height:46px;border-radius:17px;box-shadow:var(--depth);background:var(--sheet);padding:0 8px 0 38px;font-size:16px}
+#findTraining::placeholder{color:var(--muted);font-size:14px}
+#historyFilters>summary{list-style:none;display:grid;place-items:center;width:46px;height:46px;margin-left:auto;border-radius:16px;background:var(--sheet);box-shadow:var(--depth);color:var(--link)}
+#historyFilters>summary::-webkit-details-marker{display:none}
+#historyFilters>summary svg{width:21px;height:21px}
+#historyFilters[open]>summary{background:var(--accent);color:var(--accent-ink)}
+#historyFilters .filterBody{background:var(--sheet);box-shadow:var(--depth)}
+.filterBody button:last-child{background:var(--accent)!important;color:var(--accent-ink)}
+.filterChips{display:flex;flex-wrap:wrap;gap:6px}
+.filterChips:not(:empty){margin:2px 0 12px}
+.filterChips button{width:auto;min-height:35px;border-radius:20px;background:color-mix(in srgb,var(--accent) 13%,var(--sheet));color:var(--link);font-size:13.5px;overflow-wrap:anywhere;padding:5px 12px}
+.filterChips button span{margin-left:6px;font-size:16px}
+#app .lookupRows{padding:4px 16px;background:var(--sheet);box-shadow:var(--depth);border-radius:20px}
+#foundTraining{max-height:38svh;overflow:auto;overscroll-behavior:contain}
+#foundTraining>small{display:block;padding:8px 0 4px}
+#app .lookupRows button{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;padding:10px 0;border-radius:0;background:transparent}
+.lookupRows button+button{border-top:1px solid var(--line)}
+.lookupRows button>span{flex:none;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--link);border-radius:8px;font-size:11px;padding:4px 6px}
+.lookupRows button b{flex:1;font-weight:550;font-size:14px;overflow-wrap:anywhere}
+.lookupRows button i{font-style:normal;color:var(--muted);font-size:18px}
+.lookupRows button small{font-weight:450;font-size:12px}
+#app .calPanel{padding:12px 10px}
+.monthJump{position:relative;display:flex;align-items:center;gap:8px;min-height:42px;margin:0;color:var(--txt);font-size:17px;font-weight:650}
+.monthJump span{color:var(--link);line-height:1;margin-top:-6px}
+.monthJump select{position:absolute;inset:0;opacity:0;min-height:0;height:100%;cursor:pointer}
+.monthJump:focus-within{outline:2px solid var(--link);border-radius:8px}
+#app .calPanel>.row:first-child button{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px}
+#app .calPanel .calDay{min-height:49px;padding:5px 1px;border-radius:13px}
+#app .weekCal .calDay{min-height:72px}
+#app .calPanel .today:not(.hasWorkout) b{color:var(--link)}
+#app .calPanel .today b{text-decoration:underline;text-underline-offset:3px}
+#app .calPanel .selected{box-shadow:inset 0 0 0 2px var(--link)}
+#app .calPanel .calParts{font-size:10px;line-height:1.35}
+#app .calFoot{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+#app .calFoot button{font-size:12px;color:var(--link);padding-inline:8px}
+#daySessions>*{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom));scroll-margin-top:calc(78px + env(safe-area-inset-top))}
+#daySessions .listHead{margin-top:16px}
+[data-theme=dark] .calPanel{--cell-mix:36%;--cell-base:#152233}
+[data-theme=light] .calPanel{--cell-mix:52%}
+@media(max-width:365px){#findTraining::placeholder{font-size:12px}.calFoot{flex-wrap:wrap}.listHead{flex-wrap:wrap}.lookupRows button small{max-width:60px}}
+[data-theme=light] #app .prFilter{color:#845000!important}
+[data-theme=light] #app .liveDot.paused{color:#8a5200}
+#app .lookupRows button span{min-width:35px;text-align:center}
+#app .lookupRows button small{white-space:nowrap}
+#app .filterBody .row button{flex:1}
+#app .filterBody{margin-top:10px}
+#app .filterBody select{font-size:16px}
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
 const SEED={胸:['臥推 啞鈴 平板','臥推 啞鈴 上斜','胸推 器械 平板','胸推 器械 上斜','臥推 器械','臥推 史密斯 平板','臥推 史密斯 上斜','蝴蝶機夾胸'],背:['引體向上','滑輪下拉 寬握','滑輪下拉 窄握','水平划船 cable','器械划船 反手','器械下拉 反手','Tbar'],肩:['肩推 啞鈴','肩推 史密斯','肩推 器械','側飛鳥 啞鈴','側飛鳥 cable','側飛鳥 器械','蝴蝶機後飛鳥','面拉 cable'],手臂:['二頭 啞鈴','二頭 牧師椅','二頭 器械','三頭 直下 cable','三頭 過頭 cable'],腹:['跪姿捲腹 cable','懸吊捲腹','捲側腹','捲下腹','直捲腹 器械','側捲腹 器械']};
@@ -1253,9 +1300,11 @@ function detailsKey(panel,index){
 function captureTab(){
   const details=[...$('app').querySelectorAll('details')];
   return {view:tab,scroll:window.scrollY,summaryId,summaryParent:tab==='summary'?summaryParent:null,
-    activeId:db.active?.id,open:details.flatMap((panel,index)=>panel.open?[detailsKey(panel,index)]:[])};
+    activeId:db.active?.id,query:$('findTraining')?.value,open:details.flatMap((panel,index)=>panel.open?[detailsKey(panel,index)]:[])};
 }
 function restoreTabPosition(memory){
+  const input=$('findTraining');
+  if(input&&memory.query){input.value=memory.query;lookupTraining(input)}
   $('app').querySelectorAll('details').forEach((panel,index)=>{
     panel.open=memory.open.includes(detailsKey(panel,index));
   });
@@ -2256,10 +2305,7 @@ function exerciseHistoryLink(id){
 }
 function openExerciseHistory(id){
   const name=lib(id)?.name;if(!name)return;
-  historyGym='';historyPart='';historyPROnly=false;
-  historyEx='exercise:'+historyExerciseKey(name);
-  historyView='list';day='';
-  show('history');
+  jumpToMatch('exercise',name);
 }
 function isWeightPR(id,session){
   const history=exerciseHistory(id);
@@ -3254,9 +3300,13 @@ function matchesHistoryExercise(exercise){
   return [exercise.name,lib(exercise.exercise)?.name].some(name=>'exercise:'+historyExerciseKey(name)===historyEx);
 }
 function historyExerciseOptions(){
+  const seen=new Set();
   const families=new Map(),standalone=new Map();
   const add=exercise=>{
     if(!exercise.name||(historyPart&&exercise.part!==historyPart))return;
+    const id=exercise.exercise||exercise.id;
+    if(id&&seen.has(id))return;
+    if(id)seen.add(id);
     const model=lib(exercise.exercise);
     const name=model?.name||exercise.name;
     const key='exercise:'+historyExerciseKey(name);
@@ -3414,10 +3464,11 @@ function historyChart(sessions){
   return chart?`<div class="panel historyChart">${chart}</div>`:'';
 }
 function clearHistoryFilters(){
-  historyGym='';historyPart='';historyEx='';historyPROnly=false;
+  historyGym='';historyPart='';historyEx='';historyPROnly=false;day='';historyRange.unit='all';
   render();
 }
 function applyHistoryFilters(){
+  historyPROnly=false;
   if(historyEx&&!historyExerciseOptions().some(group=>group.key===historyEx||group.children.some(child=>child.key===historyEx)))historyEx='';
   render();
   $('historyFilters').open=true;
@@ -3444,7 +3495,11 @@ function historyResults(sessions){
 }
 let calSlide=0;
 function moveMonth(n){let [y,m]=month.split('-').map(Number),d=new Date(y,m-1+n,1);month=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;day='';calSlide=n;render();calSlide=0}
-function selectDay(v){day=day===v?'':v;render();document.getElementById('daySessions')?.scrollIntoView({block:'nearest'})}
+function selectDay(v){
+  day=day===v?'':v;render();
+  const target=day?$('daySessions')?.children[1]:document.querySelector('.calPanel');
+  target?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
 function gymColor(gym){
   if(gym==='健工'||gym==='健身工廠')return 'factory';
   if(gym.toLowerCase().replace(/\s/g,'')==='morefit')return 'morefit';
@@ -3456,6 +3511,8 @@ function gymLabel(gym){
 function sessionCards(ss,parent='history'){return homeSessionCards(ss,parent)||historyEmpty()}
 function historyEmpty(){
   if(!db.sessions.some(session=>session.sets.length))return emptyState('calendar','還沒有訓練紀錄','完成第一次訓練後，紀錄會出現在這裡',`<button class="small" onclick="beginSetup()">開始訓練</button>`);
+  if(historyView!=='list'&&(historyGym||historyPart||historyEx)&&filteredHistory().length)
+    return emptyState('search','這段期間沒有符合的訓練','',`<button class="small" onclick="historyRange.unit='all';historyMode('list')">查看所有日期</button>`);
   if(historyGym||historyPart||historyEx)return emptyState('search','沒有符合條件的訓練','換個篩選條件試試看',`<button class="small" onclick="clearHistoryFilters()">清除篩選</button>`);
   if(historyView!=='list'&&day)return emptyState('moon','這天沒有訓練','休息也是訓練的一部分');
   return emptyState('calendar','這段期間沒有訓練','');
@@ -3496,7 +3553,7 @@ function moveWeek(n){const [y,m,d]=week.split('-').map(Number);week=isoOf(new Da
 function calShift(n){historyView==='week'?moveWeek(n):moveMonth(n)}
 function calCell(key,ss){
   const n=Number(key.slice(8)),items=ss.filter(s=>s.date===key),parts=[...new Set(items.flatMap(s=>historyEx||historyPart?s.sets.flatMap(set=>set.entries.filter(matchesHistoryExercise).map(e=>e.part)):partsFor(s)))],gyms=[...new Set(items.map(s=>s.gym))];
-  return `<button class="calDay ${key===day?'selected':''} ${key===today()?'today':''} ${items.length?'hasWorkout':''}" data-day="${key}"${calendarGymStyle(gyms)} onclick="selectDay(this.dataset.day)" aria-label="${key} ${esc([...gyms,...parts].join('、'))}"><b>${n}</b>${items.some(session=>historyPRs?.ids.has(session.id))?`<span class="calPR" title="PR">${MEDAL_SVG}</span>`:''}${parts.length?`<span class="calParts">${parts.map((p,i)=>`<span>${esc(p)}${i<parts.length-1?'<i class="partSep">/</i>':''}</span>`).join('')}</span>`:items.length?'<span class="calParts">訓練</span>':''}</button>`;
+  return `<button class="calDay ${key===day?'selected':''} ${key===today()?'today':''} ${items.length?'hasWorkout':''}" data-day="${key}"${calendarGymStyle(gyms)} onclick="selectDay(this.dataset.day)" aria-pressed="${key===day}" aria-label="${key} ${esc([...gyms,...parts].join('、'))}"><b>${n}</b>${items.some(session=>historyPRs?.ids.has(session.id))?`<span class="calPR" title="PR">${MEDAL_SVG}</span>`:''}${parts.length?`<span class="calParts">${parts.map((p,i)=>`<span>${esc(p)}${i<parts.length-1?'<i class="partSep">/</i>':''}</span>`).join('')}</span>`:items.length?'<span class="calParts">訓練</span>':''}</button>`;
 }
 function gymCounts(list){
   const counts=db.gyms.map(gym=>[gym,list.filter(s=>s.gym===gym).length]).filter(([,n])=>n);
@@ -3507,7 +3564,7 @@ function calendar(ss){
   let [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),count=new Date(y,m,0).getDate(),cells=Array.from({length:first},()=>'<div></div>');
   for(let n=1;n<=count;n++)cells.push(calCell(`${month}-${String(n).padStart(2,'0')}`,ss));
   const inMonth=ss.filter(s=>s.date.startsWith(month));
-  return `<div class="panel calPanel"><div class="row between"><button class="small" onclick="moveMonth(-1)" aria-label="上個月">‹</button><h2>${y} 年 ${m} 月</h2><button class="small" onclick="moveMonth(1)" aria-label="下個月">›</button></div><div class="calendar">${WEEKDAY_HEAD}${cells.join('')}</div><div class="row between field calFoot">${gymCounts(inMonth)}<button class="small secondary" onclick="month=today().slice(0,7);day='';render()">回到今天</button></div></div><div id="daySessions">${historyListHead(day?dispDate(day,true):'本月訓練')}${historyResults(ss.filter(s=>day?s.date===day:s.date.startsWith(month)))}</div>`;
+  return `<div class="panel calPanel"><div class="row between"><button class="small" onclick="moveMonth(-1)" aria-label="上個月">‹</button>${monthSelect(ss)}<button class="small" onclick="moveMonth(1)" aria-label="下個月">›</button></div><div class="calendar">${WEEKDAY_HEAD}${cells.join('')}</div><div class="row between field calFoot">${gymCounts(inMonth)}<button class="small secondary" onclick="month=today().slice(0,7);day='';render()">回到今天</button></div></div><div id="daySessions">${historyListHead(day?dispDate(day,true):'本月訓練')}${historyResults(ss.filter(s=>day?s.date===day:s.date.startsWith(month)))}</div>`;
 }
 function weekCalendar(ss){
   const [y,m,d]=week.split('-').map(Number),keys=Array.from({length:7},(_,i)=>isoOf(new Date(y,m-1,d+i)));
@@ -3515,8 +3572,122 @@ function weekCalendar(ss){
   const title=`${y===end[0]?'':y+'/'}${m}/${d} – ${end[1]}/${end[2]}`;
   return `<div class="panel calPanel weekPanel"><div class="row between"><button class="small" onclick="moveWeek(-1)" aria-label="上一週">‹</button><div class="weekTitle"><small>${end[0]} 年</small><h2>${title}</h2></div><button class="small" onclick="moveWeek(1)" aria-label="下一週">›</button></div><div class="calendar weekCal">${WEEKDAY_HEAD}${keys.map(k=>calCell(k,ss)).join('')}</div><div class="row between field calFoot">${gymCounts(inWeek)}<button class="small secondary" onclick="week=weekStart(today());day='';render()">回到本週</button></div></div><div id="daySessions">${historyListHead(day?dispDate(day,true):'本週訓練')}${historyResults(day?ss.filter(s=>s.date===day):inWeek)}</div>`;
 }
-function history(){const all=filteredHistory();historyPRs=historyPRInfo(all);if(!historyPRs)historyPROnly=false;let ss=historyPROnly?all.filter(session=>historyPRs.ids.has(session.id)):all;if(historyView==='list')ss=historyInRange(ss);ss=sortHistory(ss);return `${settingsBar({back:"show('records')",tools:`<button type="button" id="recoverWorkout" class="iconButton recoverBtn" hidden aria-label="查看最近刪除的訓練" title="最近刪除的訓練" onclick="openDeletedWorkout()">${ICON.trash}<span>最近刪除</span></button>`})}<header><div><div class="eyebrow">HISTORY</div><h1>訓練歷史</h1></div></header><details class="panel searchPanel" id="historyFilters"><summary><svg class="searchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMPTY_ICONS.search}</svg><span>搜尋</span>${historyGym||historyPart||historyEx?'<span class="searchOn">已套用條件</span>':''}</summary><div class="grid field">${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}</div><div class="field">${historyExerciseSelect()}</div><button class="secondary clearFilters" ${historyGym||historyPart||historyEx?'':'disabled'} onclick="clearHistoryFilters()">清除篩選・顯示全部</button></details>${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}${historyPRPanel()}${historyChart(all)}${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`${historyListHead(historyRangeTitle(),ss.length)}${historyResults(ss)}`}`}
-function historyMode(v){if(v==='week')week=weekStart(day||(month===today().slice(0,7)?today():month+'-01'));if(v==='calendar'&&historyView==='week')month=(day||week).slice(0,7);historyView=v;day='';render()}
+// Keep the index on the input so it is rebuilt after editing any session.
+function searchItems(){
+  const items=new Map(),library=new Map(db.lib.map(e=>[e.id,e]));
+  const add=(type,label,date,alias='')=>{
+    if(!label)return;
+    const key=type+':'+historyExerciseKey(label);
+    if(!items.has(key))items.set(key,{type,label,date,words:new Set([label])});
+    const item=items.get(key);
+    if(alias)item.words.add(alias);
+    if(date>item.date)item.date=date;
+  };
+  for(const {date,gym,sets} of db.sessions){
+    if(!sets.length)continue;
+    add('gym',gym,date);
+    add('day',date,date,dispDate(date,true));
+    add('day',date,date,date.slice(5));
+    for(const set of sets)for(const e of set.entries){
+      const model=library.get(e.exercise),name=model?.name||e.name;
+      const family=e.family||model?.family||historyExerciseFamily(e);
+      add('part',e.part,date);
+      if(family&&family!==name)add('family',family,date);
+      add('exercise',name,date,e.name);
+    }
+  }
+  const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s\-/.]/g,'');
+  return [...items.values()].map(item=>({...item,terms:[...item.words].map(normalize)}))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+}
+function lookupTraining(input){
+  const panel=$('foundTraining'),query=input.value.normalize('NFKC').trim().toLowerCase();
+  panel.hidden=!query;
+  if(!query){panel.replaceChildren();return}
+  const terms=query.split(/\s+/).map(t=>t.replace(/[\-/.]/g,'')).filter(Boolean);
+  const shortDate=query.match(/^(\d{1,2})[./-](\d{1,2})$/);
+  if(shortDate)terms[0]=shortDate.slice(1).map(n=>n.padStart(2,'0')).join('');
+  input.items??=searchItems();
+  const hits=input.items.filter(item=>shortDate?item.type==='day'&&item.terms.includes(terms[0]):
+    terms.length&&terms.every(t=>item.terms.some(word=>word.includes(t))));
+  const exact=terms.join('');
+  hits.sort((a,b)=>Number(b.terms.includes(exact))-Number(a.terms.includes(exact)));
+  panel.innerHTML=hits.length?`<small role="status">全部紀錄 · ${hits.length} 個符合項目</small>${hits.map(lookupRow).join('')}`:
+    '<p class="muted" role="status">沒有符合的紀錄，試試動作名稱或日期。</p>';
+}
+function lookupRow({type,label,date,part}){
+  const kind={part:'部位',gym:'健身房',family:'類別',exercise:'動作',day:'日期'}[type];
+  return `<button type="button" data-kind="${type}" data-key="${esc(label)}" onclick="jumpToMatch(this.dataset.kind,this.dataset.key)">
+    <span>${esc(part||kind)}</span><b>${esc(type==='day'?dispDate(date,true):label)}</b>
+    ${type==='day'?'':`<small>${esc(dispDate(date))}</small>`}<i aria-hidden="true">›</i></button>`;
+}
+function jumpToMatch(type,label){
+  if(type==='day'){openPeriod('week',label,label);return}
+  historyGym=type==='gym'?label:'';historyPart=type==='part'?label:'';
+  historyEx=['exercise','family'].includes(type)?type+':'+historyExerciseKey(label):'';
+  historyPROnly=false;historyView='list';day='';historyRange.unit='all';
+  historyMenu='';historySortKey='date';historySort='desc';
+  show('history');
+}
+function recentExercises(){
+  const entries=[],seen=new Set();
+  recent:for(const session of [...db.sessions].reverse().sort((a,b)=>b.date.localeCompare(a.date))){
+    for(const set of session.sets)for(const e of set.entries){
+      const label=lib(e.exercise)?.name||e.name,key=historyExerciseKey(label);
+      if(!key||seen.has(key))continue;
+      seen.add(key);
+      entries.push({type:'exercise',part:e.part,label,date:session.date});
+      if(entries.length===6)break recent;
+    }
+  }
+  return entries.length?`<section><h2>最近練過的動作</h2><div class="lookupRows panel">${entries.map(lookupRow).join('')}</div></section>`:'';
+}
+function filterChips(){
+  const key=historyEx.slice(historyEx.indexOf(':')+1);
+  const ex=historyEx&&(db.lib.find(e=>historyExerciseKey(e.name)===key)?.name||key);
+  const chip=(key,value)=>value?`<button onclick="removeHistoryFilter('${key}')" aria-label="移除篩選 ${esc(value)}">${esc(value)} <span aria-hidden="true">×</span></button>`:'';
+  return `<div class="filterChips">${chip('gym',historyGym)}${chip('part',historyPart)}${chip('exercise',ex)}</div>`;
+}
+function removeHistoryFilter(key){
+  if(key==='gym')historyGym='';
+  if(key==='part')historyPart='';
+  if(key==='exercise')historyEx='';
+  historyPROnly=false;
+  render();
+}
+function historySearch(){
+  return `<div class="lookupBar">
+    <div class="lookupInput"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${EMPTY_ICONS.search}</svg>
+    <input id="findTraining" type="search" autocomplete="off" enterkeyhint="search" placeholder="搜尋動作、部位、健身房或日期" aria-label="搜尋全部訓練紀錄" aria-controls="foundTraining" oninput="lookupTraining(this)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();$('foundTraining').querySelector('button')?.click()}"></div>
+    <details id="historyFilters"><summary aria-label="進階篩選"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></summary>
+    <div class="panel filterBody"><div class="grid">${field('健身房',`<select onchange="historyGym=this.value;applyHistoryFilters()">${options([['','全部'],...db.gyms],historyGym)}</select>`)}${field('部位',`<select onchange="historyPart=this.value;applyHistoryFilters()">${options([['','全部'],...db.parts],historyPart)}</select>`)}</div>
+    <div class="field">${historyExerciseSelect()}</div><div class="row field"><button class="secondary" ${historyGym||historyPart||historyEx?'':'disabled'} onclick="clearHistoryFilters()">清除篩選</button><button onclick="$('historyFilters').open=false">完成</button></div></div></details>
+    </div><div class="lookupRows panel" id="foundTraining" hidden></div>${filterChips()}`;
+}
+function monthSelect(ss){
+  const months=new Map([[month,0],[today().slice(0,7),0]]);
+  for(const s of ss){
+    const key=s.date.slice(0,7);
+    months.set(key,(months.get(key)||0)+1);
+  }
+  const labels=[...months.keys()].sort().reverse().map(key=>[key,key.replace('-',' 年 ')+' 月 · '+months.get(key)+' 次']);
+  const [year,m]=month.split('-').map(Number);
+  return `<label class="monthJump">${year} 年 ${m} 月 <span aria-hidden="true">⌄</span><select aria-label="跳到有紀錄的月份" onchange="month=this.value;day='';render()">${options(labels,month)}</select></label>`;
+}
+function history(){
+  const all=filteredHistory();
+  historyPRs=historyPRInfo(all);
+  if(!historyPRs)historyPROnly=false;
+  let ss=historyPROnly?all.filter(session=>historyPRs.ids.has(session.id)):all;
+  if(historyView==='list')ss=historyInRange(ss);
+  ss=sortHistory(ss);
+  const tools=`<button type="button" id="recoverWorkout" class="iconButton recoverBtn" hidden aria-label="查看最近刪除的訓練" title="最近刪除的訓練" onclick="openDeletedWorkout()">${ICON.trash}<span>最近刪除</span></button>`;
+  return `${settingsBar({back:"show('records')",tools,title:'訓練歷史'})}${historySearch()}
+    ${segment([['calendar','月'],['week','週'],['list','列表']],historyView,'historyMode')}
+    ${historyPRPanel()}${historyChart(all)}
+    ${historyView==='calendar'?calendar(ss):historyView==='week'?weekCalendar(ss):`${historyListHead(historyRangeTitle(),ss.length)}${historyResults(ss)}`}`;
+}
+function historyMode(v){if(v===historyView)return;if(v==='week')week=weekStart(day||(month===today().slice(0,7)?today():month+'-01'));if(v==='calendar'&&historyView==='week')month=(day||week).slice(0,7);historyView=v;day='';render()}
 function openSummary(id,from='history'){
   displaySummary(id,tab===from?captureTab():{view:from});
 }
@@ -3802,11 +3973,11 @@ const SICON={
   reset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
 };
 const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg>';
-function settingsBar({back,reset,cancel,save,del,undo,undoSlot,dirty,tools=''}){
+function settingsBar({title,back,reset,cancel,save,del,undo,undoSlot,dirty,tools=''}){
   const btn=(icon,label,action,cls='',extra='')=>`<button type="button" class="iconButton ${cls}" aria-label="${label}" title="${label}" onclick="${action}"${extra}>${icon}</button>`;
   const hist=undo==='weight'?weightHist:undo==='form'?formHist:setUndo,fn=undo==='weight'?['weightUndo()','weightRedo()']:undo==='form'?['formUndo()','formRedo()']:['settingsUndo()','settingsRedo()'];
   const undoBtns=undo?`<div class="recordToolbar">${btn(UNDO_ICON,'復原',fn[0],'',hist.past.length?' id="setUndoBtn"':' id="setUndoBtn" disabled')}${btn(UNDO_ICON.replace('<path','<path transform="translate(24 0) scale(-1 1)"'),'重做',fn[1],'',hist.future.length?' id="setRedoBtn"':' id="setRedoBtn" disabled')}</div>`:'';
-  return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}<div class="headTools"${undoSlot?' id="headTools"':''}>${tools}${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty===undefined?'ready':dirty?'dirty':'')+(dirty&&saveWarn?' warn':''),dirty===false?' disabled':''):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
+  return `<div class="modeBar settingsBar">${back?btn(SICON.back,'返回',back,'backBtn'):''}${title?`<h1 class="barTitle">${esc(title)}</h1>`:''}<div class="headTools"${undoSlot?' id="headTools"':''}>${tools}${undoBtns}${reset?btn(SICON.reset,'還原原廠設定',reset):''}${cancel?btn(ICON.cancel,'取消變更',cancel):''}${save?btn(ICON.save,dirty?'儲存（有未儲存的變更）':'儲存',save,'saveBtn '+(dirty===undefined?'ready':dirty?'dirty':'')+(dirty&&saveWarn?' warn':''),dirty===false?' disabled':''):''}${del?btn(ICON.trash,'刪除',del,'danger'):''}</div></div>`;
 }
 let setUndo={past:[],future:[],last:0,key:''};
 function resetSettingsUndo(){setUndo={past:[],future:[],last:0,key:''}}
@@ -3866,7 +4037,7 @@ function records(){
   return `<header><h1>歷史紀錄</h1></header>${menuList([
     ['訓練歷史',`共 ${count} 次訓練`,"show('history')",'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
     ['體重紀錄','記錄與趨勢',"openBodyWeight()",'<path d="M4 19 9.5 12l3.5 3.5L20 7"/><path d="M15 7h5v5"/>'],
-  ])}`;
+  ])}${recentExercises()}`;
 }
 function settings(){
   return `<header><h1>設定</h1></header>${menuList([
