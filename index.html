@@ -1115,6 +1115,22 @@ button.primary.homeStart{display:flex;align-items:center;justify-content:center;
 #summaryActionChoices>.row button{flex:1;font-size:15px;min-height:46px}
 #summaryActionChoices .seg button{font-size:13px;padding-inline:3px}
 
+
+#homeCloud{width:36px;min-height:36px;border-radius:50%;padding:7px;display:grid;place-items:center;margin-left:auto;color:var(--link);background:var(--glass);position:relative}
+#homeCloud svg{width:22px}
+#homeCloud.warn::after{content:"";position:absolute;right:1px;top:1px;height:8px;width:8px;background:#eda841;border-radius:50%}
+#app .brandBar:has(#homeCloud){gap:5px}
+@media(max-width:355px){.brandBar:has(#homeCloud) h1{font-size:17px}}
+#cloudBody label{display:grid;gap:6px}
+#cloudBody h2{margin:0;font-size:17px;overflow-wrap:anywhere}
+#cloudBody .setrow button{width:auto}
+.cloudSetup{font-size:14px;color:var(--muted)}
+.cloudSetup summary,.cloudSetup a,.cloudSummary>span{color:var(--link);font-weight:600;overflow-wrap:anywhere}
+.cloudSetup ol{padding-left:20px}
+.cloudSetup li{margin:8px 0}
+.cloudSetup button{margin-bottom:10px}
+#app[data-view=cloud] .cloudSummary{background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 10%,var(--sheet)),var(--sheet))}
+
 </style></head><body><main id="app"></main><div id="deletionStatus" class="srOnly" role="status"></div><nav class="nav" id="nav"></nav><script>
 'use strict';
 const SEED={胸:['臥推 啞鈴 平板','臥推 啞鈴 上斜','胸推 器械 平板','胸推 器械 上斜','臥推 器械','臥推 史密斯 平板','臥推 史密斯 上斜','蝴蝶機夾胸'],背:['引體向上','滑輪下拉 寬握','滑輪下拉 窄握','水平划船 cable','器械划船 反手','器械下拉 反手','Tbar'],肩:['肩推 啞鈴','肩推 史密斯','肩推 器械','側飛鳥 啞鈴','側飛鳥 cable','側飛鳥 器械','蝴蝶機後飛鳥','面拉 cable'],手臂:['二頭 啞鈴','二頭 牧師椅','二頭 器械','三頭 直下 cable','三頭 過頭 cable'],腹:['跪姿捲腹 cable','懸吊捲腹','捲側腹','捲下腹','直捲腹 器械','側捲腹 器械']};
@@ -1282,7 +1298,14 @@ function migratePulldownGrips(){
 }
 const TYPES=['暖身組','正式組','超級組','遞減組'],KEY='training-log.v1',uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},clone=o=>JSON.parse(JSON.stringify(o)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(Number(n).toFixed(2)).toString(),num=v=>Number(v)||0;
 function seed(){let gyms=['健工','MoreFit'],lib=gyms.flatMap((gym,g)=>Object.entries(SEED).flatMap(([part,names],p)=>names.map((name,i)=>({id:`${g}-${p}-${i}`,gym,part,name,unit:'kg',mode:'total',base:0,load:0,note:'',archived:false}))));return {version:1,gyms,parts:Object.keys(SEED),lib,sessions:[],selection:{gym:gyms[0],part:'胸',exercise:lib[0].id,remember:{}},active:null,draft:null};}
-let db;try{db=JSON.parse(localStorage.getItem(KEY))||seed();if(db.version!==1)throw Error('版本不符')}catch(e){db=seed()}let tab='home',summaryId=null,editId=null,settingsGym=db.selection.gym,settingsPart=db.selection.part,historyGym='',historyPart='',historyEx='',historySort='desc',settingsEdit=null,err='';
+let db,storageFault=false,cloudReady=false,staleWindow=false,startedEmpty=false;
+try{
+  const raw=localStorage.getItem(KEY);
+  startedEmpty=raw===null;
+  db=startedEmpty?seed():JSON.parse(raw);
+  if(db.version!==1||!Array.isArray(db.sessions)||!db.selection?.remember||!Array.isArray(db.lib)||!Array.isArray(db.parts)||!Array.isArray(db.gyms))throw Error('格式不符');
+}catch(e){storageFault=true;db=seed()}
+let tab='home',summaryId=null,editId=null,settingsGym=db.selection.gym,settingsPart=db.selection.part,historyGym='',historyPart='',historyEx='',historySort='desc',settingsEdit=null,err='';
 let startDate=today(),startGym=db.selection.gym,historyView='calendar',month=today().slice(0,7),day='',editSessionId=null,editReturn='work',editBuffer=null,editGym=null;
 if(db.draft?.editId){db.draft=null;}
 migrateEquipmentCatalog();
@@ -1290,7 +1313,13 @@ migrateGripNames();
 migratePulldownGrips();
 ensureCardioLibrary();
 
-function persist(){try{pruneDeletionHistory();localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){err='無法儲存到本機，請先匯出備份。';return false}}
+function persist(){
+  if(storageFault||staleWindow){err='本機資料已受保護，請重新開啟或還原備份。';return false}
+  try{pruneDeletionHistory();localStorage.setItem(KEY,JSON.stringify(db))}
+  catch(e){err='無法儲存到本機，請先匯出備份。';return false}
+  if(cloudReady)scheduleBackup();
+  return true;
+}
 const $=id=>document.getElementById(id),lib=id=>db.lib.find(e=>e.id===id),available=(g,p)=>db.lib.filter(e=>e.gym===g&&(!p||e.part===p)&&!e.archived),sel=()=>historyWork?.selection||db.selection;
 function ensureSelection(){
   const s=sel();
@@ -2597,7 +2626,7 @@ const crest=`<svg class="crest" aria-hidden="true" viewBox="0 0 360 150" preserv
   <defs><linearGradient id="tide"><stop stop-color="var(--accent)" stop-opacity="0"/><stop offset=".4" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".72" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--ice)"/></linearGradient></defs>
   <g stroke="url(#tide)" stroke-width=".85">${Array.from({length:28},(_,i)=>`<path d="M70 ${95+i} C180 ${5+i*5} 222 ${176-i*4} 279 ${61-i*1.6} S370 ${42+i*4} 390 ${-35+i*4}" opacity="${.84-i*.024}"/>`).join('')}</g></svg>`;
 function home(){
-  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1><button class="versionButton" onclick="reloadApp()" aria-label="V1.2.0，重新載入 App">V1.2.0 ↻</button></header>
+  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.0，重新載入 App">V1.2.0 ↻</button></header>
     <section class="dashboard">${crest}<div class="greeting">
       <time datetime="${today()}">${esc(dispDate(today(),true))}</time>
       <h2>Welcome back<span>任晏廷</span></h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p>
@@ -4007,9 +4036,39 @@ function categorySettings(){
   const name=categoryEdit.kind==='gym'?'健身房':'部位';
   return `<header><h1>新增${name}</h1></header><form class="panel stack" onsubmit="saveCategory(event)"><label for="categoryName">${name}名稱</label><input id="categoryName" required value="${esc(categoryEdit.name)}" oninput="categoryEdit.name=this.value;watchSettingsChanges()"><div class="grid"><button type="submit" class="primary">儲存</button><button type="button" onclick="cancelEquipmentSettings()">取消</button></div></form>`;
 }
-function backup(){const data={...db};delete data.deletionHistory;download(`training-backup-${today()}.json`,JSON.stringify(data,null,2),'application/json')}
-async function restore(file){if(!file)return;try{let d=JSON.parse(await file.text());if(d.version!==1||(d.bodyWeights!=null&&(!Array.isArray(d.bodyWeights)||!d.bodyWeights.every(validWeightEntry)||new Set(d.bodyWeights.map(item=>item.date)).size!==d.bodyWeights.length))||!Array.isArray(d.lib)||!Array.isArray(d.sessions)||!Array.isArray(d.gyms)||!Array.isArray(d.parts)||!d.selection||!d.selection.remember||!d.gyms.length||!d.parts.length||d.lib.some(e=>!e.id||!e.name||!d.gyms.includes(e.gym)||!d.parts.includes(e.part))||[...d.sessions,...(d.active?[d.active]:[])].some(s=>!s.id||!s.date||!Array.isArray(s.sets)||s.sets.some(t=>!TYPES.includes(t.type)||!Array.isArray(t.entries)||t.entries.some(e=>!e.exercise||!e.name))))throw Error('格式不符');if(!confirm('匯入會覆蓋目前全部資料，建議先備份。確定？'))return;delete d.deletionHistory;db=d;tabMemory.training=null;tabMemory.records=null;clearSettingsDrafts();pickSlogan();migrateEquipmentCatalog();migrateGripNames();migratePulldownGrips();ensureCardioLibrary();editId=null;settingsGym=db.selection.gym;settingsPart=db.selection.part;ensureSelection();persist();show('home');alert('匯入完成。')}catch(e){alert('無法匯入：'+e.message)}}
-function equipment(){if(categoryEdit)return categorySettings();if(settingsEdit){let e=settingsEdit;return `${settingsBar({back:'cancelEquipmentSettings()',undo:true,cancel:'cancelSettingsDraft()',save:'saveExercise()',dirty:settingsChanged()})}<header><div><h1>${lib(e.id)?'編輯器材':'新增器材'}</h1></div></header><div class="panel stack">${field('名稱',`<input value="${esc(e.name)}" oninput="setting('name',this.value)">`)}${field('部位',`<select onchange="setting('part',this.value);render()">${options(db.parts,e.part)}</select>`)}${field('健身房',`<input value="${esc(e.gym)}" disabled>`)}${e.part==='有氧'?'':`<div class="rule"></div><h3>器材預設設定</h3><label class="specLock"><input type="checkbox" ${e.specLocked?'checked':''} onchange="setting('specLocked',this.checked)">規格鎖定</label><small>新增組別時固定初始重量、重量模式和單位。</small><div class="grid">${field('單位',`<select onchange="setting('unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}${field('重量模式',`<select ${fixedWeightMode(e)?'disabled class="lockedSpec"':''} onchange="setting('mode',this.value)">${options([['total','總重量'],['side','單邊重量']],fixedWeightMode(e)||e.mode)}</select>`)}</div><div class="grid">${field('初始重量',`<input type="number" min="0" step="any" value="${esc(e.base)}" ${e.fixedZeroBase===true?'disabled class="lockedSpec"':''} oninput="setting('base',this.value)">`)}${field('額外負重',`<input type="number" min="0" step="any" value="${esc(e.load)}" oninput="setting('load',this.value)">`)}</div><div class="total weightConversion" id="settingWeight">${weightConversion(e)}</div>`}${field('器材備註',`<textarea rows="3" oninput="setting('note',this.value)">${esc(e.note)}</textarea>`)}${lib(e.id)?`<button class="secondary danger" onclick="archiveExercise()">${e.archived?'取消封存':'封存器材'}</button><button class="secondary danger" onclick="deleteExercise()">刪除器材</button>`:''}</div>`}let es=db.lib.filter(e=>e.gym===settingsGym&&e.part===settingsPart);return `${settingsBar({back:"show('settings')"})}<header><div><div class="eyebrow">SETTINGS</div><h1>器材與資料管理</h1></div></header><div class="panel"><div class="grid">${field('健身房',`<select onchange="settingsGym=this.value;render()">${options(db.gyms,settingsGym)}</select>`)}${field('部位',`<select onchange="settingsPart=this.value;render()">${options(db.parts,settingsPart)}</select>`)}</div><div class="grid field"><button class="secondary" onclick="addCategory('gym')">＋ 健身房</button><button class="secondary" onclick="addCategory('part')">＋ 部位</button></div></div><div class="panel"><div class="row between"><h2>器材清單</h2><small>${es.length} 個</small></div>${es.map(e=>`<div class="setrow row"><div class="grow"><b>${esc(e.name)}</b><p class="muted">${e.part==='有氧'?'有氧':`${esc(e.unit)} · ${(fixedWeightMode(e)||e.mode)==='side'?'單邊':'總重'}${num(e.base)?' · 初始 '+esc(e.base):''}`}${e.part!=='有氧'&&e.specLocked===true?' · 規格已鎖定':''}${e.archived?' · 已封存':''}</p></div><button class="small" data-id="${esc(e.id)}" onclick="editExercise(this.dataset.id)">編輯</button></div>`).join('')}<button class="primary" onclick="newExercise()">＋ 新增動作／器材</button></div><div class="panel"><h2>資料管理</h2><p class="muted">資料儲存在目前瀏覽器。定期匯出 JSON 備份，清除網站資料或更換裝置時可重新匯入。</p><button onclick="backup()">匯出 JSON 備份</button><div class="field"><label>匯入 JSON（覆蓋目前資料）</label><input type="file" accept="application/json,.json" onchange="restore(this.files[0])"></div></div>`}
+function backup(){const data=JSON.parse(cloudPayload());download(`training-backup-${today()}.json`,JSON.stringify(data,null,2),'application/json')}
+function validateBackup(d){
+  if(d.version!==1||(d.bodyWeights!=null&&(!Array.isArray(d.bodyWeights)||!d.bodyWeights.every(validWeightEntry)||new Set(d.bodyWeights.map(item=>item.date)).size!==d.bodyWeights.length))||!Array.isArray(d.lib)||!Array.isArray(d.sessions)||!Array.isArray(d.gyms)||!Array.isArray(d.parts)||!d.selection||!d.selection.remember||!d.gyms.length||!d.parts.length||d.lib.some(e=>!e.id||!e.name||!d.gyms.includes(e.gym)||!d.parts.includes(e.part))||[...d.sessions,...(d.active?[d.active]:[])].some(s=>!s.id||!s.date||!Array.isArray(s.sets)||s.sets.some(t=>!TYPES.includes(t.type)||!Array.isArray(t.entries)||t.entries.some(e=>!e.exercise||!e.name))))throw Error('格式不符');
+  if(d.sessions.some(s=>!validWeightDate(s.date)||typeof s.gym!=='string')||d.lib.some(e=>typeof e.name!=='string'))throw Error('紀錄格式錯誤');
+  return d;
+}
+function applyBackup(data){
+  validateBackup(data);
+  if(staleWindow)throw Error('本機有其他視窗更新，請重新開啟。');
+  const previous=storageFault?localStorage.getItem(KEY):cloudPayload();
+  const prefs=data.display;
+  delete data.display;delete data.deletionHistory;
+  if(previous)localStorage.setItem(ROLLBACK_KEY,previous);
+  if(cloud.auto){cloud.auto=false;storeCloud()}
+  localStorage.setItem(KEY,JSON.stringify(data));
+  if(['auto','light','dark'].includes(prefs?.theme))localStorage.setItem(THEME_KEY,prefs.theme);
+  if(['both','icon','text'].includes(prefs?.parts))localStorage.setItem(PART_STYLE_KEY,prefs.parts);
+  location.reload();
+}
+function undoRestore(){
+  try{
+    const d=validateBackup(JSON.parse(localStorage.getItem(ROLLBACK_KEY)));
+    if(confirm('回到上次還原前的本機版本？會取代目前資料並暫停自動備份。'))applyBackup(d);
+  }catch(e){alert('無法還原：'+e.message)}
+}
+async function restore(file){
+  if(!file||cloudBusy)return;
+  try{
+    const d=validateBackup(JSON.parse(await file.text()));
+    if(confirm(`匯入 ${d.sessions.length} 次訓練和 ${d.bodyWeights?.length||0} 筆體重？會取代本機資料，並先保留本機還原點。${cloud.auto?'自動備份會暫停。':''}`))applyBackup(d);
+  }catch(e){alert('無法匯入：'+e.message)}
+}
+function equipment(){if(categoryEdit)return categorySettings();if(settingsEdit){let e=settingsEdit;return `${settingsBar({back:'cancelEquipmentSettings()',undo:true,cancel:'cancelSettingsDraft()',save:'saveExercise()',dirty:settingsChanged()})}<header><div><h1>${lib(e.id)?'編輯器材':'新增器材'}</h1></div></header><div class="panel stack">${field('名稱',`<input value="${esc(e.name)}" oninput="setting('name',this.value)">`)}${field('部位',`<select onchange="setting('part',this.value);render()">${options(db.parts,e.part)}</select>`)}${field('健身房',`<input value="${esc(e.gym)}" disabled>`)}${e.part==='有氧'?'':`<div class="rule"></div><h3>器材預設設定</h3><label class="specLock"><input type="checkbox" ${e.specLocked?'checked':''} onchange="setting('specLocked',this.checked)">規格鎖定</label><small>新增組別時固定初始重量、重量模式和單位。</small><div class="grid">${field('單位',`<select onchange="setting('unit',this.value)">${options(['kg','lbs'],e.unit)}</select>`)}${field('重量模式',`<select ${fixedWeightMode(e)?'disabled class="lockedSpec"':''} onchange="setting('mode',this.value)">${options([['total','總重量'],['side','單邊重量']],fixedWeightMode(e)||e.mode)}</select>`)}</div><div class="grid">${field('初始重量',`<input type="number" min="0" step="any" value="${esc(e.base)}" ${e.fixedZeroBase===true?'disabled class="lockedSpec"':''} oninput="setting('base',this.value)">`)}${field('額外負重',`<input type="number" min="0" step="any" value="${esc(e.load)}" oninput="setting('load',this.value)">`)}</div><div class="total weightConversion" id="settingWeight">${weightConversion(e)}</div>`}${field('器材備註',`<textarea rows="3" oninput="setting('note',this.value)">${esc(e.note)}</textarea>`)}${lib(e.id)?`<button class="secondary danger" onclick="archiveExercise()">${e.archived?'取消封存':'封存器材'}</button><button class="secondary danger" onclick="deleteExercise()">刪除器材</button>`:''}</div>`}let es=db.lib.filter(e=>e.gym===settingsGym&&e.part===settingsPart);return `${settingsBar({back:"show('settings')"})}<header><div><div class="eyebrow">SETTINGS</div><h1>器材與資料管理</h1></div></header><div class="panel"><div class="grid">${field('健身房',`<select onchange="settingsGym=this.value;render()">${options(db.gyms,settingsGym)}</select>`)}${field('部位',`<select onchange="settingsPart=this.value;render()">${options(db.parts,settingsPart)}</select>`)}</div><div class="grid field"><button class="secondary" onclick="addCategory('gym')">＋ 健身房</button><button class="secondary" onclick="addCategory('part')">＋ 部位</button></div></div><div class="panel"><div class="row between"><h2>器材清單</h2><small>${es.length} 個</small></div>${es.map(e=>`<div class="setrow row"><div class="grow"><b>${esc(e.name)}</b><p class="muted">${e.part==='有氧'?'有氧':`${esc(e.unit)} · ${(fixedWeightMode(e)||e.mode)==='side'?'單邊':'總重'}${num(e.base)?' · 初始 '+esc(e.base):''}`}${e.part!=='有氧'&&e.specLocked===true?' · 規格已鎖定':''}${e.archived?' · 已封存':''}</p></div><button class="small" data-id="${esc(e.id)}" onclick="editExercise(this.dataset.id)">編輯</button></div>`).join('')}<button class="primary" onclick="newExercise()">＋ 新增動作／器材</button></div><div class="panel"><h2>資料管理</h2><p class="muted">可下載離線副本，或到「設定 → 雲端備份」啟用自動備份。</p><button onclick="backup()">匯出 JSON 備份</button><div class="field"><label>匯入 JSON（覆蓋目前資料）</label><input type="file" accept="application/json,.json" onchange="restore(this.files[0])"></div></div>`}
 const DEFAULT_PART_COLORS={胸:'#ffb5c4',背:'#b0dafe',肩:'#e2c5ff',手臂:'#ffcf9e',腹:'#ffe299',腿:'#cbf1a8',有氧:'#9debdc'};
 const DEFAULT_TYPE_COLORS={暖身組:'#a6d8ff',正式組:'#ff9e8a',超級組:'#e1c5ff',遞減組:'#ffd59e'};
 function validHex(value){return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)}
@@ -4207,8 +4266,278 @@ function records(){
     ['體重紀錄','記錄與趨勢',"openBodyWeight()",'<path d="M4 19 9.5 12l3.5 3.5L20 7"/><path d="M15 7h5v5"/>'],
   ])}${recentExercises()}`;
 }
+// Supabase only sees snapshots after the owner signs in and enables backup.
+// Keep authentication outside the workout database and out of every export.
+const CLOUD_KEY='training-log.cloud.v1',ROLLBACK_KEY='training-log.before-restore';
+const CLOUD_ICON='<path d="M7 18h10a4.5 4.5 0 0 0 .7-8.94A6 6 0 0 0 6.1 8.1 5 5 0 0 0 7 18Z"/><path d="m9 13 2 2 4-4"/>';
+const cloudStore=()=>{try{return JSON.parse(localStorage.getItem(CLOUD_KEY))||{}}catch{return {}}};
+let cloud=cloudStore(),versions=[],cloudMessage='',cloudBusy=false,cloudPending=false,cloudConflict=false;
+let cloudTimer,cloudRetry,queued=false,cloudLast='';
+function cloudPayload(){
+  const data={...db,display:{theme:themeMode(),parts:partStyle()}};
+  delete data.deletionHistory;
+  return JSON.stringify(data);
+}
+function cloudDate(t){return new Date(t).toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}
+function cloudStatus(){
+  if(staleWindow)return '其他分頁已變更，請重新開啟';
+  if(storageFault)return '本機讀取異常，已停止自動備份';
+  if(cloudBusy)return '連線中…';
+  if(cloudMessage)return cloudMessage;
+  if(!cloud.uid)return '尚未連線';
+  if(cloudConflict)return '雲端有其他版本，請選擇';
+  if(!cloud.auto)return '自動備份未開啟';
+  if(cloudPending)return navigator.onLine?'待備份':'離線 · 待備份';
+  return cloud.at?'已備份 · '+cloudDate(cloud.at):'待備份';
+}
+function paintCloud(){
+  const status=cloudStatus();
+  document.querySelectorAll('[data-cloud-status]').forEach(el=>el.textContent=status);
+  const btn=$('homeCloud');
+  if(btn){
+    btn.classList.toggle('warn',!!cloudMessage||cloudConflict||cloudPending||!cloud.auto);
+    btn.title=status;btn.setAttribute('aria-label','雲端備份 · '+status);
+  }
+  if(tab==='cloud'&&$('cloudBody')){
+    if(!cloudBusy&&cloud.uid)$('cloudBody').innerHTML=cloudBody();
+    $('cloudBody').querySelectorAll('button:not([data-setup])').forEach(b=>b.disabled=cloudBusy);
+  }
+}
+function storeCloud(){
+  if(staleWindow)throw Error('請重新開啟 App。');
+  localStorage.setItem(CLOUD_KEY,JSON.stringify(cloud));
+}
+function projectURL(value){
+  const ref=value.trim().toLowerCase().replace(/^https:\/\//,'').replace(/\.supabase\.co\/?$/,'');
+  if(!/^[a-z0-9]{20}$/.test(ref))throw Error('請填入 Supabase 的 Project URL 或 20 碼專案 ID。');
+  return 'https://'+ref+'.supabase.co';
+}
+async function cloudRequest(config,path,body,token){
+  const headers={apikey:config.key};
+  if(token)headers.Authorization='Bearer '+token;
+  if(body)headers['Content-Type']='application/json';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  try{
+    const response=await fetch(projectURL(config.url)+path,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,
+      headers,cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,referrerPolicy:'no-referrer'});
+    const result=await response.json().catch(()=>null);
+    if(!response.ok){
+      if(response.status>=500)throw new TypeError('temporary');
+      if(result?.message==='newer_backup')throw Error('newer_backup');
+      if(path.includes('grant_type=password'))throw Error('無法登入。請檢查專案、公開金鑰與使用者帳密。');
+      if(response.status===401||path.includes('refresh_token'))throw Error('登入已過期，請登出再登入。');
+      if([403,404].includes(response.status))throw Error('請檢查專案權限並執行備份初始化 SQL。');
+      throw Error('雲端操作失敗（'+response.status+'），請稍後重試。');
+    }
+    return result;
+  }finally{clearTimeout(timer)}
+}
+function sessionInfo(auth){
+  if(!auth?.user?.id||!auth.access_token||!auth.refresh_token)throw Error('無法驗證此帳號。');
+  return {uid:auth.user.id,email:auth.user.email,token:auth.access_token,refresh:auth.refresh_token,expires:Date.now()+auth.expires_in*1000};
+}
+async function cloudAPI(path,body){
+  if(!cloud.uid)throw Error('請先登入。');
+  if(Date.now()+90000>=cloud.expires){
+    const auth=sessionInfo(await cloudRequest(cloud,'/auth/v1/token?grant_type=refresh_token',{refresh_token:cloud.refresh}));
+    if(auth.uid!==cloud.uid)throw Error('帳號已變動，請重新登入。');
+    Object.assign(cloud,auth);storeCloud();
+  }
+  return cloudRequest(cloud,'/rest/v1/'+path,body,cloud.token);
+}
+async function fingerprint(data){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
+  return [...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function readVersions(){
+  const list=await cloudAPI('dragonfy_backups?select=id,created_at,training_count,weight_count,digest&order=id.desc&limit=48');
+  if(!Array.isArray(list))throw Error('無法讀取版本清單。');
+  versions=list;
+  return list[0];
+}
+async function runCloud(job){
+  if(cloudBusy)return;
+  cloudBusy=true;cloudMessage='';paintCloud();clearTimeout(cloudRetry);
+  try{
+    const perform=async()=>{
+      const saved=cloudStore();
+      if(saved.uid!==cloud.uid||saved.url!==cloud.url||saved.refresh!==cloud.refresh||saved.head!==cloud.head||saved.auto!==cloud.auto)
+        throw Error('另一個視窗已更新帳號或備份，請重新開啟 App。');
+      await job();
+    };
+    if(navigator.locks)await navigator.locks.request('dragonfy-backup',perform);
+    else await perform();
+  }catch(e){
+    if(e.message==='newer_backup'){
+      cloudConflict=true;
+      try{await readVersions()}catch{cloudMessage='版本已更新，請重新整理清單。'}
+    }else{
+      const offline=e.name==='AbortError'||e.name==='TypeError'||!navigator.onLine;
+      cloudMessage=offline?'連線失敗，請確認網路與專案網址。':e.message;
+      if(offline&&cloud.auto&&!cloudConflict)cloudRetry=setTimeout(()=>scheduleBackup(true),60000);
+    }
+  }finally{
+    cloudBusy=false;paintCloud();
+    if(queued){queued=false;scheduleBackup(true)}
+  }
+}
+function loginCloud(form){
+  const fields=new FormData(form);
+  const password=fields.get('password');
+  form.elements.password.value='';
+  return runCloud(async()=>{
+    const config={url:projectURL(fields.get('url')),key:fields.get('key').trim()};
+    if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error('只接受 sb_publishable_ 開頭的公開金鑰。');
+    const auth=await cloudRequest(config,'/auth/v1/token?grant_type=password',{email:fields.get('email').trim(),password});
+    cloud={...config,...sessionInfo(auth),auto:false};storeCloud();
+    versions=[];cloudConflict=false;cloudPending=false;
+    await readVersions();
+  });
+}
+function disconnectCloud(){
+  if(cloudBusy||!confirm('登出並停止這台裝置的自動備份？本機及雲端資料會保留。'))return;
+  clearTimeout(cloudTimer);clearTimeout(cloudRetry);
+  const old=cloud;
+  cloud={url:old.url,key:old.key};storeCloud();
+  versions=[];cloudPending=false;cloudMessage='';cloudConflict=false;
+  render();
+  cloudRequest(old,'/auth/v1/logout?scope=local',{},old.token).catch(()=>{});
+}
+function scheduleBackup(force=false){
+  if(!cloudReady||!cloud.auto||!cloud.uid||storageFault||cloudConflict||staleWindow)return;
+  const data=cloudPayload();
+  if(!force&&data===cloudLast)return;
+  cloudLast=data;cloudPending=true;paintCloud();
+  clearTimeout(cloudTimer);
+  if(!navigator.onLine)return;
+  cloudTimer=setTimeout(()=>{if(cloudBusy)queued=true;else syncCloud()},force?50:2500);
+}
+function confirmUpload(){
+  if(storageFault||cloudBusy||staleWindow)return;
+  const expected=versions[0]?.id||0;
+  if(expected&&(versions[0].training_count||versions[0].weight_count)&&!db.sessions.length&&!weightEntries().length&&!db.active){
+    alert('本機尚無紀錄，雲端已有資料。請先還原，或新增紀錄後再備份。');return;
+  }
+  const warning=expected?'雲端已有紀錄。這會新增一份本機版本，先前的備份仍可還原。':'將訓練、體重、器材與設定備份到你登入的 Supabase 帳號。';
+  if(!confirm(`${warning}\n本機 ${db.sessions.length} 次訓練、${weightEntries().length} 筆體重。確認啟用自動備份？`))return;
+  cloud.auto=true;cloud.head=expected;cloudConflict=false;storeCloud();syncCloud();
+}
+function syncCloud(){
+  if(!cloud.auto||storageFault||cloudBusy||cloudConflict||staleWindow)return;
+  clearTimeout(cloudTimer);
+  return runCloud(async()=>{
+    cloudPending=true;
+    const payload=cloudPayload(),digest=await fingerprint(payload);
+    const current=await readVersions();
+    if(current?.digest!==digest){
+      if(staleWindow)throw Error('請重新開啟 App。');
+      if(current&&(current.training_count||current.weight_count)&&!db.sessions.length&&!weightEntries().length&&!db.active)throw Error('newer_backup');
+      if((current?.id||0)!==cloud.head)throw Error('newer_backup');
+      const id=await cloudAPI('rpc/dragonfy_upload',{p_expected:cloud.head,p_data:payload});
+      const head=await readVersions();
+      if(head?.id!==id||head?.digest!==digest)throw Error('newer_backup');
+    }
+    cloud.head=versions[0].id;cloud.at=versions[0].created_at;
+    storeCloud();cloudLast=payload;
+    cloudPending=cloudPayload()!==payload;
+    queued=cloudPending;
+  });
+}
+function pauseCloud(){
+  if(!confirm('暫停自動備份？之後的新紀錄將只儲存在這台裝置。'))return;
+  cloud.auto=false;storeCloud();clearTimeout(cloudTimer);cloudPending=false;cloudMessage='';paintCloud();
+}
+function restoreCloud(id){
+  return runCloud(async()=>{
+    const version=versions.find(v=>v.id===id);
+    if(!version)throw Error('請重新整理版本清單。');
+    const [row]=await cloudAPI('dragonfy_backups?select=payload&id=eq.'+id);
+    if(!row||await fingerprint(row.payload)!==version.digest)throw Error('備份驗證失敗，已保留本機資料。');
+    const data=validateBackup(JSON.parse(row.payload));
+    if(tab!=='cloud'||!confirm(`還原 ${cloudDate(version.created_at)} 的備份？\n${version.training_count} 次訓練、${version.weight_count} 筆體重將取代本機資料（含進行中的訓練）。會先保留本機還原點，並暫停自動備份。`))return;
+    cloud.auto=false;storeCloud();cloudConflict=false;cloudPending=false;
+    applyBackup(data);
+  });
+}
+function resumeBackup(){
+  if(cloud.auto&&document.visibilityState==='visible')scheduleBackup(true);
+}
+window.addEventListener('online',resumeBackup);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&cloudPending&&navigator.onLine&&!cloudBusy)syncCloud();
+});
+document.addEventListener('visibilitychange',resumeBackup);
+window.addEventListener('offline',paintCloud);
+window.addEventListener('storage',event=>{
+  if(event.key===CLOUD_KEY||event.key===KEY){
+    if(staleWindow)return;
+    staleWindow=true;cloudReady=false;clearTimeout(cloudTimer);
+    const modal=document.createElement('dialog');
+    modal.className='actionDialog';
+    modal.innerHTML='<h2>另一個視窗已更新資料</h2><p>請重新載入最新版本，再繼續記錄。</p><button class="primary" onclick="location.reload()">重新載入</button>';
+    modal.oncancel=e=>e.preventDefault();
+    document.body.append(modal);modal.showModal();
+  }
+});
+
+function cloudBody(){
+  const rollback=localStorage.getItem(ROLLBACK_KEY)?'<button class="secondary" onclick="undoRestore()">還原到上次匯入前</button>':'';
+  const local=`<section class="panel stack"><h2>本機備份</h2><button class="secondary" onclick="backup()">下載 JSON 備份</button>${rollback}<label>從 JSON 檔還原<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label></section>`;
+  if(!cloud.uid)return `<form id="cloudLogin" class="panel stack" onsubmit="event.preventDefault();loginCloud(this)" method="post">
+    <h2>連接 Supabase</h2><p class="muted">只在自己的裝置登入。先查看雲端版本，再決定要還原或啟用自動備份。</p>
+    <details class="cloudSetup"><summary>首次使用 · 如何建立私人備份？</summary>
+      <ol><li>建立自己的 <a href="https://supabase.com/dashboard/new" target="_blank" rel="noopener noreferrer">Supabase 專案</a>。</li>
+      <li>到 Authentication → Users → Add user，建立自己的 Email 使用者並勾選 Auto Confirm。建議關閉公開註冊。</li>
+      <li>將下方 SQL 貼到專案的 SQL Editor，按 Run。這會啟用個人備份與存取限制。</li>
+      <li>從 Connect 取得 Project URL 和 Publishable key。請勿輸入 secret 或 service_role 金鑰。</li></ol>
+      <button class="secondary" type="button" data-setup onclick="copySetup()">複製初始化 SQL</button><a href="./cloud.sql" target="_blank" rel="noopener">檢視 SQL</a>
+    </details>
+    <label>Project URL<input name="url" value="${esc(cloud.url)}" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://….supabase.co" required></label>
+    <label>公開金鑰<input name="key" value="${esc(cloud.key)}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="sb_publishable_…" required></label>
+    <label>備份帳號<input name="email" type="email" autocomplete="username" inputmode="email" required></label>
+    <label>備份使用者密碼（非資料庫密碼）<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">登入並查看備份</button></form>${local}`;
+  const emptyRemote=versions[0]&&(versions[0].training_count||versions[0].weight_count)&&!db.sessions.length&&!db.active&&!weightEntries().length;
+  const desc=emptyRemote?'這台裝置還沒有紀錄，請從下方選擇要還原的雲端版本。':cloudConflict?'雲端出現其他版本。自動備份已暫停，請核對版本再決定。':'訓練、體重、器材及偏好會一併備份。離線時儲存在本機，連線且 App 開啟時再補傳。';
+  return `<section class="panel stack">
+    <h2>${esc(cloud.email)}</h2><p class="muted">${desc}</p>
+    ${storageFault||emptyRemote?'':cloud.auto&&!cloudConflict?'<button class="primary" onclick="syncCloud()">立即備份</button><button class="secondary" onclick="pauseCloud()">暫停自動備份</button>':'<button class="primary" onclick="confirmUpload()">以本機資料啟用自動備份</button>'}
+    <button class="secondary" onclick="disconnectCloud()">登出</button>
+  </section>
+  <section class="panel">
+    <div class="row between"><h2>雲端版本</h2><button class="small secondary" onclick="runCloud(readVersions)">重新整理</button></div>
+    <p class="muted">保留最近 12 版與近 30 天每日最後一版。還原會取代目前的本機資料。</p>
+    ${versions.map((v,i)=>`<div class="setrow row between"><div><b>${cloudDate(v.created_at)}</b><br><small>${i===0?'最新':'#'+Number(v.id)} · ${Number(v.training_count)} 次訓練 · ${Number(v.weight_count)} 筆體重</small></div><button class="small secondary" onclick="restoreCloud(${Number(v.id)})">還原</button></div>`).join('')||'<p class="muted">尚未載入任何版本</p>'}
+  </section>${local}`;
+}
+async function copySetup(){
+  try{
+    const response=await fetch('./cloud.sql');
+    if(!response.ok)throw Error();
+    const sql=await response.text();
+    if(!sql.includes('dragonfy_upload'))throw Error();
+    await navigator.clipboard.writeText(sql);toast('已複製 SQL');
+  }catch{alert('請點「檢視 SQL」後全選複製。')}
+}
+function openCloud(){
+  show('cloud');
+  if(tab==='cloud'&&cloud.uid&&!cloudBusy)runCloud(readVersions);
+}
+function cloudPage(){
+  return `${settingsBar({back:"show('settings')",title:'雲端備份'})}
+    <section class="panel cloudSummary"><span data-cloud-status role="status">${esc(cloudStatus())}</span>
+      <p>本機 · ${db.sessions.length} 次訓練 · ${weightEntries().length} 筆體重</p>
+      ${storageFault?'<button class="secondary" onclick="download(\'dragonfy-original.json\',localStorage.getItem(KEY))">下載本機原始資料</button>':''}
+    </section><div id="cloudBody">${cloudBody()}</div>`;
+}
+function cloudButton(){
+  if(!cloud.uid&&!storageFault)return '';
+  return `<button id="homeCloud" onclick="openCloud()" aria-label="雲端備份"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${CLOUD_ICON}</svg></button>`;
+}
+
 function settings(){
   return `<header><h1>設定</h1></header>${menuList([
+    ['雲端備份','<span data-cloud-status></span>',"openCloud()",CLOUD_ICON],
     ['器材與資料管理','器材、健身房、備份與還原',"show('equipment')",'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],
     ['顏色偏好設定','主色、部位與健身房顏色',"show('colors')",'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.4 0 1.9-1 1.4-2.1-.6-1.2.2-2.4 1.5-2.4H17a3.5 3.5 0 0 0 3.5-3.5"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/>'],
     ['首頁標語','首頁顯示的激勵語句',"show('slogans')",'<path d="M5 5h14v10H9l-4 4z"/>'],
@@ -4335,10 +4664,10 @@ function bodyWeight(){
     ${records.length&&bodyWeightView==='chart'?`<details class="panel weightList"><summary>每日紀錄 <small>${records.length} 筆</small></summary>${[...records].reverse().map(item=>`<div class="setrow row between"><div class="grow"><time datetime="${item.date}">${item.date}</time><p><b>${item.kg} kg</b> <small>7MA ${fmt(item.ma)}</small></p></div><button class="small" type="button" data-date="${item.date}" onclick="selectWeightDate(this.dataset.date);$('bodyWeightKg').focus()">修改</button><button class="small danger secondary" type="button" data-date="${item.date}" onclick="removeBodyWeight(this.dataset.date)">刪除</button></div>`).join('')}</details>`:''}`;
 }
 const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',training:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',records:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',tools:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history,settings,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
+function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history,settings,cloud:cloudPage,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
-const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings'].includes(tab)?'settings':tab);
+const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings','cloud'].includes(tab)?'settings':tab);
 const navItems=[['home','首頁'],['training','訓練'],['records','歷史紀錄'],['tools','工具'],['settings','設定']];
 nav.style.setProperty('--page',Math.max(0,navItems.findIndex(([key])=>key===activeNav)));
 nav.setAttribute('aria-label','主要導覽');
@@ -4346,7 +4675,7 @@ if(previous&&previous!==tab&&!matchMedia('(prefers-reduced-motion: reduce)').mat
   $('app').getAnimations().filter(a=>a.id==='pageIn').forEach(a=>a.cancel());
   $('app').animate([{opacity:.48},{opacity:1}],{id:'pageIn',duration:210,easing:'ease-out'});
 }
-nav.innerHTML=navItems.map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();initWheels();fitLiveBadge();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
+nav.innerHTML=navItems.map(([key,label])=>`<button class="${activeNav===key?'active':''}" ${activeNav===key?'aria-current="page"':''} onclick="${key==='training'||key==='records'?`resumeTab('${key}')`:`show('${key}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${label}</span></button>`).join('');mountDeletionControls();persist();paintCloud();initCharts();ensureEyebrow();animateSegments();tickTimer();tickStopwatch(true);paintSplitStrips();tidyNameSeps();trackFormHist();initWheels();fitLiveBadge();if(calSlide)document.querySelector('.calendar')?.classList.add(calSlide>0?'slideNext':'slidePrev')}
 const app=$('app');
 let openExerciseMenu=null;
 function closeExerciseMenu(){
@@ -4604,6 +4933,9 @@ function reloadApp(){
   url.searchParams.set('refresh',Date.now());
   location.replace(url.href);
 }
+if(startedEmpty&&cloud.auto){cloud.auto=false;storeCloud()}
+cloudReady=true;
+if(storageFault){tab='cloud';alert('本機資料無法讀取。已保留原檔並停用寫入，請先下載原始資料或還原備份。')}
 render();
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
