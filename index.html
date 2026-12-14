@@ -3426,6 +3426,7 @@ function paintWheel(el){
 function wheelScroll(el){
   paintWheel(el);clearTimeout(wheelIdle.get(el));
   wheelIdle.set(el,setTimeout(()=>{
+    if(!el.isConnected||!el.offsetParent)return;
     const v=Number(el.dataset.min)+Math.round(el.scrollTop/WHEEL_ROW);
     if(v!==Number(el.dataset.value)){el.dataset.value=v;window[el.dataset.set]?.(v,el)}
   },160));
