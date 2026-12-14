@@ -3135,6 +3135,7 @@ function finalizePauses(d){
 let endingId=null,endingSnap=null,freshId=null,endTimer=null;
 /* kind 'end' = saved to history; 'cancel' = discarded. Same fade-out, different wording. */
 function playWorkoutEnd(session,kind='end',note=''){
+  document.querySelector(".toast")?.remove();
   clearTimeout(endTimer);
   const snap=clone(session);
   if(kind!=='end'){if(snap.startedAt&&!snap.endedAt)snap.endedAt=isPaused(snap)?snap.pauses.at(-1).from:Date.now();finalizePauses(snap)}
