@@ -2634,7 +2634,7 @@ const crest=`<svg class="crest" aria-hidden="true" viewBox="0 0 360 150" preserv
   <defs><linearGradient id="tide"><stop stop-color="var(--accent)" stop-opacity="0"/><stop offset=".4" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".72" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--ice)"/></linearGradient></defs>
   <g stroke="url(#tide)" stroke-width=".85">${Array.from({length:28},(_,i)=>`<path d="M70 ${95+i} C180 ${5+i*5} 222 ${176-i*4} 279 ${61-i*1.6} S370 ${42+i*4} 390 ${-35+i*4}" opacity="${.84-i*.024}"/>`).join('')}</g></svg>`;
 function home(){
-  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.1，重新載入 App">V1.2.1 ↻</button></header>
+  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.2，重新載入 App">V1.2.2 ↻</button></header>
     <section class="dashboard">${crest}<div class="greeting">
       <time datetime="${today()}">${esc(dispDate(today(),true))}</time>
       <h2>Welcome back<span>任晏廷</span></h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p>
@@ -3882,7 +3882,7 @@ function monthSelect(ss){
   const [year,m]=month.split('-').map(Number);
   return `<label class="monthJump">${year} 年 ${m} 月 <span aria-hidden="true">⌄</span><select aria-label="跳到有紀錄的月份" onchange="month=this.value;day='';render()">${options(labels,month)}</select></label>`;
 }
-function history(){
+function historyPage(){
   const all=filteredHistory();
   historyPRs=historyPRInfo(all);
   if(!historyPRs)historyPROnly=false;
@@ -4369,7 +4369,7 @@ async function runCloud(job){
   cloudBusy=true;cloudMessage='';paintCloud();clearTimeout(cloudRetry);
   try{
     const perform=async()=>{
-      const saved=cloudStore();
+      const saved={...CLOUD_DEFAULT,...cloudStore()};
       if(saved.uid!==cloud.uid||saved.url!==cloud.url||saved.refresh!==cloud.refresh||saved.head!==cloud.head||saved.auto!==cloud.auto)
         throw Error('另一個視窗已更新帳號或備份，請重新開啟 App。');
       await job();
@@ -4421,13 +4421,15 @@ async function finishGoogleLogin(){
   const query=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1));
   let access=hash.get('access_token'),refresh=hash.get('refresh_token'),auth;
   let config;try{config=JSON.parse(sessionStorage.getItem('dragonfy-google-config')||'null')}catch{}
-  if(!config)return false;
+  window.history.replaceState(null,'',location.pathname);
+  if(query.has('error')||hash.has('error'))throw Error('Google 登入未完成，請重新登入。');
+  if(!config)throw Error('登入返回了另一個視窗。請在 Safari 同一分頁開啟 App 並重新登入。');
   if(!access&&query.get('code')){
     auth=await cloudRequest(config,'/auth/v1/token?grant_type=pkce',{auth_code:query.get('code'),code_verifier:config.verifier,redirect_uri:location.origin+location.pathname});
     access=auth.access_token;refresh=auth.refresh_token;
   }
   if(!access||!refresh)return false;
-  history.replaceState(null,'',location.pathname);
+
   sessionStorage.removeItem('dragonfy-google-config');
   try{
     cloudBusy=true;cloudMessage='正在完成 Google 登入…';
@@ -4739,7 +4741,7 @@ function bodyWeight(){
     ${records.length&&bodyWeightView==='chart'?`<details class="panel weightList"><summary>每日紀錄 <small>${records.length} 筆</small></summary>${[...records].reverse().map(item=>`<div class="setrow row between"><div class="grow"><time datetime="${item.date}">${item.date}</time><p><b>${item.kg} kg</b> <small>7MA ${fmt(item.ma)}</small></p></div><button class="small" type="button" data-date="${item.date}" onclick="selectWeightDate(this.dataset.date);$('bodyWeightKg').focus()">修改</button><button class="small danger secondary" type="button" data-date="${item.date}" onclick="removeBodyWeight(this.dataset.date)">刪除</button></div>`).join('')}</details>`:''}`;
 }
 const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',training:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',records:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',tools:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history,settings,cloud:cloudPage,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
+function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history:historyPage,settings,cloud:cloudPage,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings','cloud'].includes(tab)?'settings':tab);
@@ -5011,9 +5013,10 @@ function reloadApp(){
 if(startedEmpty&&cloud.auto){cloud.auto=false;storeCloud()}
 cloudReady=true;
 if(storageFault){tab='cloud';alert('本機資料無法讀取。已保留原檔並停用寫入，請先下載原始資料或還原備份。')}
-if(location.hash.includes('access_token=')||new URLSearchParams(location.search).has('code')){
+if(['code','error'].some(k=>new URLSearchParams(location.search).has(k))||['access_token','error'].some(k=>new URLSearchParams(location.hash.slice(1)).has(k))){
   tab='cloud';
-  finishGoogleLogin().then(()=>{render();refreshVersions()}).catch(()=>render());
+  cloudMessage='正在完成 Google 登入…';render();
+  finishGoogleLogin().catch(e=>{cloudMessage=e.message}).finally(render);
 }else{
 render();
 }
