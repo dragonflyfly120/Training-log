@@ -2634,7 +2634,7 @@ const crest=`<svg class="crest" aria-hidden="true" viewBox="0 0 360 150" preserv
   <defs><linearGradient id="tide"><stop stop-color="var(--accent)" stop-opacity="0"/><stop offset=".4" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".72" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--ice)"/></linearGradient></defs>
   <g stroke="url(#tide)" stroke-width=".85">${Array.from({length:28},(_,i)=>`<path d="M70 ${95+i} C180 ${5+i*5} 222 ${176-i*4} 279 ${61-i*1.6} S370 ${42+i*4} 390 ${-35+i*4}" opacity="${.84-i*.024}"/>`).join('')}</g></svg>`;
 function home(){
-  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.2，重新載入 App">V1.2.2 ↻</button></header>
+  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.3，重新載入 App">V1.2.3 ↻</button></header>
     <section class="dashboard">${crest}<div class="greeting">
       <time datetime="${today()}">${esc(dispDate(today(),true))}</time>
       <h2>Welcome back<span>任晏廷</span></h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p>
@@ -4282,6 +4282,30 @@ const CLOUD_ICON='<path d="M7 18h10a4.5 4.5 0 0 0 .7-8.94A6 6 0 0 0 6.1 8.1 5 5 
 const cloudStore=()=>{try{return JSON.parse(localStorage.getItem(CLOUD_KEY))||{}}catch{return {}}};
 let cloud={...CLOUD_DEFAULT,...cloudStore()},versions=[],cloudMessage='',cloudBusy=false,cloudPending=false,cloudConflict=false;
 let cloudTimer,cloudRetry,queued=false,cloudLast='';
+let accountReady=!!cloud.googleReady;
+function loginPage(){
+  return `<section class="panel stack"><h1>Dragonfy Training</h1><p>使用 Google 登入，載入你的訓練紀錄。</p><form><input type="hidden" name="url" value="${esc(CLOUD_DEFAULT.url)}"><input type="hidden" name="key" value="${esc(CLOUD_DEFAULT.key)}"><button class="primary" type="button" onclick="loginCloudGoogle(this.form)">使用 Google 登入</button></form><p data-cloud-status role="status">${esc(cloudMessage)}</p></section>`;
+}
+async function loadAccountRecords(){
+  const latest=await readVersions();
+  if(latest){
+    const data=await readSnapshot(latest);
+    localStorage.setItem(ROLLBACK_KEY,cloudPayload());
+    const prefs=data.display;
+    delete data.display;delete data.deletionHistory;
+    localStorage.setItem(KEY,JSON.stringify(data));db=data;storageFault=false;
+    if(['auto','light','dark'].includes(prefs?.theme))localStorage.setItem(THEME_KEY,prefs.theme);
+    if(['both','icon','text'].includes(prefs?.parts))localStorage.setItem(PART_STYLE_KEY,prefs.parts);
+    cloud.head=latest.id;cloud.at=latest.created_at;cloud.verified=latest.id;
+  }else{
+    const owner=localStorage.getItem('dragonfy-data-owner');
+    if(owner&&owner!==cloud.uid){localStorage.setItem(ROLLBACK_KEY,cloudPayload());db=seed();localStorage.setItem(KEY,JSON.stringify(db))}
+    cloud.head=0;
+  }
+  localStorage.setItem('dragonfy-data-owner',cloud.uid);
+  cloud.googleReady=true;cloud.auto=true;storeCloud();
+  location.replace(location.origin+location.pathname);
+}
 function cloudPayload(){
   const data={...db,display:{theme:themeMode(),parts:partStyle()}};
   delete data.deletionHistory;
@@ -4434,9 +4458,9 @@ async function finishGoogleLogin(){
   try{
     cloudBusy=true;cloudMessage='正在完成 Google 登入…';
     const user=await cloudRequest(config,'/auth/v1/user',null,access);
-    cloud={...config,...sessionInfo({user,access_token:access,refresh_token:refresh,expires_in:auth?.expires_in||Number(hash.get('expires_in'))||3600}),auto:false};
-    storeCloud();versions=[];cloudConflict=false;cloudPending=false;await readVersions();
-    cloudMessage='Google 登入成功，請確認雲端版本。';
+    cloud={url:config.url,key:config.key,...sessionInfo({user,access_token:access,refresh_token:refresh,expires_in:auth?.expires_in||Number(hash.get('expires_in'))||3600}),auto:false};
+    storeCloud();versions=[];cloudConflict=false;cloudPending=false;
+    await loadAccountRecords();
   }catch(e){cloudMessage=e.message||'Google 登入失敗。'}finally{cloudBusy=false}
   return true;
 }
@@ -4444,12 +4468,14 @@ function disconnectCloud(){
   if(cloudBusy||!confirm('登出並停止這台裝置的自動備份？本機及雲端資料會保留。'))return;
   clearTimeout(cloudTimer);clearTimeout(cloudRetry);
   const old=cloud;
+  accountReady=false;
   cloud={url:old.url,key:old.key};storeCloud();
   versions=[];cloudPending=false;cloudMessage='';cloudConflict=false;
   render();
   cloudRequest(old,'/auth/v1/logout?scope=local',{},old.token).catch(()=>{});
 }
 function scheduleBackup(force=false){
+  if(!accountReady)return;
   if(!cloudReady||!cloud.auto||!cloud.uid||storageFault||cloudConflict||staleWindow)return;
   const data=cloudPayload();
   if(!force&&data===cloudLast)return;
@@ -4557,6 +4583,7 @@ window.addEventListener('storage',event=>{
 });
 
 function cloudBody(){
+  if(accountReady)return `<section class="panel stack"><h2>${esc(cloud.email)}</h2><button class="${cloud.auto?'secondary':'primary'}" onclick="${cloud.auto?'pauseCloud()':'confirmUpload()'}">自動備份 · ${cloud.auto?'已開啟':'已關閉'}</button><button class="secondary" onclick="disconnectCloud()">登出</button></section>`;
   const rollback=localStorage.getItem(ROLLBACK_KEY)?'<button class="secondary" onclick="undoRestore()">還原到上次匯入前</button>':'';
   const local=`<section class="panel stack"><h2>本機備份</h2><button class="secondary" onclick="backup()">下載 JSON 備份</button>${rollback}<label>從 JSON 檔還原<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label></section>`;
   if(!cloud.uid)return `<form id="cloudLogin" class="panel stack" onsubmit="event.preventDefault();loginCloud(this)" method="post">
@@ -4741,7 +4768,7 @@ function bodyWeight(){
     ${records.length&&bodyWeightView==='chart'?`<details class="panel weightList"><summary>每日紀錄 <small>${records.length} 筆</small></summary>${[...records].reverse().map(item=>`<div class="setrow row between"><div class="grow"><time datetime="${item.date}">${item.date}</time><p><b>${item.kg} kg</b> <small>7MA ${fmt(item.ma)}</small></p></div><button class="small" type="button" data-date="${item.date}" onclick="selectWeightDate(this.dataset.date);$('bodyWeightKg').focus()">修改</button><button class="small danger secondary" type="button" data-date="${item.date}" onclick="removeBodyWeight(this.dataset.date)">刪除</button></div>`).join('')}</details>`:''}`;
 }
 const NAV_ICONS={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',training:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',records:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',tools:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-function render(){cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history:historyPage,settings,cloud:cloudPage,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
+function render(){if(!accountReady){applyTheme();$('app').innerHTML=loginPage();$('nav').hidden=true;return}cancelDrag();swipe=null;swipeOpen=null;closeExerciseMenu();applyTheme();trackEditSession();const previous=$('app').dataset.view;$('app').dataset.view=tab;let views={home,setup,work,records,history:historyPage,settings,cloud:cloudPage,tools,equipment,colors,slogans,bodyWeight,summary,edit:editPage,exerciseEdit:exerciseEditPage,addExerciseSet:addExerciseSetPage};$('app').innerHTML=(views[tab]||home)();const nav=$('nav');
 nav.hidden=['edit','exerciseEdit','addExerciseSet'].includes(tab)||(tab==='work'&&!!historyWork);
 {const g=tab==='work'?workSession()?.gym:tab==='summary'?currentSummary()?.gym:['exerciseEdit','addExerciseSet'].includes(tab)?exerciseEditSession()?.gym:tab==='edit'?editingSession()?.gym:null;const el=$('app');el.classList.toggle('trainingPage',!!g);if(g)el.style.setProperty('--gym',preferredColor('gyms',g));else el.style.removeProperty('--gym')}
 const activeNav=tabSection(tab)||(tab==='summary'?(summaryParent?.view==='tools'?'tools':'home'):['equipment','colors','slogans','settings','cloud'].includes(tab)?'settings':tab);
