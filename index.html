@@ -1057,6 +1057,10 @@ button.primary.homeStart{display:flex;align-items:center;justify-content:center;
 #app .homeCard .homeCardGym,#app .activeTop .gymChip{background:var(--gym)!important;color:var(--gym-ink)!important;box-shadow:inset 0 0 0 .65px var(--rim)!important;padding:3px 11px;font-weight:700}
 #app .homeCard .homeCardGym::before,#app .activeTop .gymChip::before{display:none}
 #app .homeCard,#app .activeWorkout{box-shadow:inset 3px 0 0 var(--gym),var(--depth)!important}
+#app[data-view=home] .homeCard,#app[data-view=home] .activeWorkout{
+  background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--gym) 48%,transparent),transparent 70%),radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--gym) 16%,transparent),transparent 65%),linear-gradient(125deg,var(--sheet),color-mix(in srgb,var(--gym) 10%,var(--sheet)))!important;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--gym) 45%,var(--rim)),inset 0 0 0 1px color-mix(in srgb,var(--gym) 16%,transparent),var(--depth)!important;
+}
 #app .weekLine i{width:7px;height:7px;box-shadow:0 0 0 .5px var(--rim)}
 #app .homeCard .homeCardMeta{flex-wrap:wrap}
 #app .homeCardStats{color:color-mix(in srgb,var(--txt) 78%,var(--sheet))}
@@ -2012,7 +2016,7 @@ function weightConversion(e){
   const lbs=e.unit==='lbs'?total:total/.45359237;
   return `<span>${fmt(kg)} kg</span><span>${fmt(lbs)} lbs</span>`;
 }
-function typeChange(v){let d=draft(),old=d.entries[0]||entry(sel().exercise);if(v===d.type)return;if(d.entries.length>1&&!confirm('切換組別會移除額外階段／動作，繼續？'))return;d.type=v;d.entries=[old];if(v==='遞減組'||v==='超級組')d.entries.push(v==='遞減組'?{...old,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:''}:entry(available(tab==='edit'?editGym:sel().gym).filter(e=>e.part!=='有氧').find(e=>e.id!==old.exercise)?.id||''));persist();render()}
+function typeChange(v){let d=draft(),old=d.entries[0]||entry(sel().exercise);if(v===d.type)return;d.type=v;d.entries=[old];if(v==='遞減組'||v==='超級組')d.entries.push(v==='遞減組'?{...old,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:''}:entry(available(tab==='edit'?editGym:sel().gym).filter(e=>e.part!=='有氧').find(e=>e.id!==old.exercise)?.id||''));persist();render()}
 function changeEntry(i,k,v){let e=draft().entries[i];if((SPEC_FIELDS.includes(k)&&lockedSpec(e))||(k==='base'&&zeroBaseLocked(e))||(k==='mode'&&entryWeightModeLock(e)))return;if(k==='exercise'){draft().entries[i]=entry(v);render()}else{if(e.cardio&&e.speedUnit&&['speedLevel','inclineLevel'].includes(k)&&!hasCardioLevels(e)){e.speedLevel='';e.inclineLevel=0;}e[k]=v;if(k==='unit'||k==='mode')render();else if(k==='base'||k==='load'){$('weight-'+i).innerHTML=weightConversion(e)}}persist()}
 function addEntry(){let d=draft(),e=d.entries[0];d.entries.push(d.type==='遞減組'?{...e,full:'',assist:'0',comp:'0',rir:'',failure:'',form:'',note:''}:entry(available(tab==='edit'?editGym:sel().gym).filter(e=>e.part!=='有氧').find(x=>!d.entries.some(y=>y.exercise===x.id))?.id||''));persist();render()}
 function removeEntry(i){if(draft().entries.length>2){draft().entries.splice(i,1);persist();render()}}
@@ -2645,7 +2649,7 @@ const crest=`<svg class="crest" aria-hidden="true" viewBox="0 0 360 150" preserv
   <defs><linearGradient id="tide"><stop stop-color="var(--accent)" stop-opacity="0"/><stop offset=".4" stop-color="var(--accent)" stop-opacity="0"/><stop offset=".72" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--ice)"/></linearGradient></defs>
   <g stroke="url(#tide)" stroke-width=".85">${Array.from({length:28},(_,i)=>`<path d="M70 ${95+i} C180 ${5+i*5} 222 ${176-i*4} 279 ${61-i*1.6} S370 ${42+i*4} 390 ${-35+i*4}" opacity="${.84-i*.024}"/>`).join('')}</g></svg>`;
 function home(){
-  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.4，重新載入 App">V1.2.4 ↻</button></header>
+  return `<header class="brandBar"><h1>Dragonfy <span>Training</span></h1>${cloudButton()}<button class="versionButton" onclick="reloadApp()" aria-label="V1.2.5，重新載入 App">V1.2.5 ↻</button></header>
     <section class="dashboard">${crest}<div class="greeting">
       <time datetime="${today()}">${esc(dispDate(today(),true))}</time>
       <h2>Welcome back<span>任晏廷</span></h2><p id="homeSlogan" class="homeSlogan">${esc(currentSlogan)}</p>
