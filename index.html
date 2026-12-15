@@ -4277,9 +4277,10 @@ function records(){
 // Supabase only sees snapshots after the owner signs in and enables backup.
 // Keep authentication outside the workout database and out of every export.
 const CLOUD_KEY='training-log.cloud.v1',ROLLBACK_KEY='training-log.before-restore';
+const CLOUD_DEFAULT={url:'https://pqopoeexewmmzpqdnhiz.supabase.co',key:'sb_publishable_GuRfvBuNs0K-A2K2WRElfA_nZw2ZwpU'};
 const CLOUD_ICON='<path d="M7 18h10a4.5 4.5 0 0 0 .7-8.94A6 6 0 0 0 6.1 8.1 5 5 0 0 0 7 18Z"/><path d="m9 13 2 2 4-4"/>';
 const cloudStore=()=>{try{return JSON.parse(localStorage.getItem(CLOUD_KEY))||{}}catch{return {}}};
-let cloud=cloudStore(),versions=[],cloudMessage='',cloudBusy=false,cloudPending=false,cloudConflict=false;
+let cloud={...CLOUD_DEFAULT,...cloudStore()},versions=[],cloudMessage='',cloudBusy=false,cloudPending=false,cloudConflict=false;
 let cloudTimer,cloudRetry,queued=false,cloudLast='';
 function cloudPayload(){
   const data={...db,display:{theme:themeMode(),parts:partStyle()}};
@@ -4557,15 +4558,16 @@ function cloudBody(){
   const local=`<section class="panel stack"><h2>本機備份</h2><button class="secondary" onclick="backup()">下載 JSON 備份</button>${rollback}<label>從 JSON 檔還原<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label></section>`;
   if(!cloud.uid)return `<form id="cloudLogin" class="panel stack" onsubmit="event.preventDefault();loginCloud(this)" method="post">
     <h2>連接 Supabase</h2><p class="muted">只在自己的裝置登入。先查看雲端版本，再決定要還原或啟用自動備份。</p>
-    <details class="cloudSetup"><summary>首次使用 · 如何建立私人備份？</summary>
+    <details class="cloudSetup" style="display:none"><summary>首次使用 · 如何建立私人備份？</summary>
       <ol><li>建立自己的 <a href="https://supabase.com/dashboard/new" target="_blank" rel="noopener noreferrer">Supabase 專案</a>。</li>
       <li>到 Authentication → Users → Add user，建立自己的 Email 使用者並勾選 Auto Confirm。建議關閉公開註冊。</li>
       <li>將下方 SQL 貼到專案的 SQL Editor，按 Run。這會啟用個人備份與存取限制。</li>
       <li>從 Connect 取得 Project URL 和 Publishable key。請勿輸入 secret 或 service_role 金鑰。</li></ol>
       <button class="secondary" type="button" data-setup onclick="copySetup()">複製初始化 SQL</button><a href="./cloud.sql" target="_blank" rel="noopener">檢視 SQL</a>
     </details>
-    <label>Project URL<input name="url" value="${esc(cloud.url)}" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://….supabase.co" required></label>
-    <label>公開金鑰<input name="key" value="${esc(cloud.key)}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="sb_publishable_…" required></label>
+    <p class="muted">已連接 Dragonfy 雲端服務，可直接使用 Google 登入。</p>
+    <label style="display:none">Project URL<input name="url" value="${esc(cloud.url||CLOUD_DEFAULT.url)}" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://….supabase.co" required></label>
+    <label style="display:none">公開金鑰<input name="key" value="${esc(cloud.key||CLOUD_DEFAULT.key)}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="sb_publishable_…" required></label>
     <label>備份帳號<input name="email" type="email" autocomplete="username" inputmode="email" required></label>
     <label>備份使用者密碼（非資料庫密碼）<input name="password" type="password" autocomplete="current-password" required></label>
     <button class="primary" type="submit">登入並查看備份</button><button class="secondary" type="button" onclick="loginCloudGoogle(this.form)">使用 Google 登入</button></form>${local}`;
