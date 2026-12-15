@@ -1,4 +1,4 @@
-const CACHE='training-log-1.2.3';
+const CACHE='training-log-1.2.4';
 const PAGE='./index.html';
 const FILES=['./',PAGE,'./cloud.sql','./manifest.webmanifest','./icon-192.png','./icon-512.png',...['chest','back','shoulders','abs','arms','legs','cardio'].map(name=>`./icons/muscle-${name}.png`)];
 
