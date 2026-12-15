@@ -4406,23 +4406,31 @@ function loginCloudGoogle(form){
   try{
     const fields=new FormData(form),config={url:projectURL(fields.get('url')),key:fields.get('key').trim()};
     if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error('只接受 sb_publishable_ 開頭的公開金鑰。');
-    sessionStorage.setItem('dragonfy-google-config',JSON.stringify(config));
-    const redirect=location.origin+location.pathname;
-    location.href=projectURL(config.url)+'/auth/v1/authorize?provider=google&flow_type=implicit&redirect_to='+encodeURIComponent(redirect);
+    const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);const verifier=[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+    crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)).then(hash=>{
+      const challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      sessionStorage.setItem('dragonfy-google-config',JSON.stringify({...config,verifier}));
+      const redirect=location.origin+location.pathname;
+      location.href=projectURL(config.url)+'/auth/v1/authorize?provider=google&code_challenge='+challenge+'&code_challenge_method=S256&redirect_to='+encodeURIComponent(redirect);
+    });
   }catch(e){cloudMessage=e.message;paintCloud()}
 }
 async function finishGoogleLogin(){
-  if(!location.hash.includes('access_token='))return false;
-  const params=new URLSearchParams(location.hash.slice(1)),access=params.get('access_token'),refresh=params.get('refresh_token');
-  if(!access||!refresh)return false;
+  const query=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1));
+  let access=hash.get('access_token'),refresh=hash.get('refresh_token'),auth;
   let config;try{config=JSON.parse(sessionStorage.getItem('dragonfy-google-config')||'null')}catch{}
   if(!config)return false;
-  history.replaceState(null,'',location.pathname+location.search);
+  if(!access&&query.get('code')){
+    auth=await cloudRequest(config,'/auth/v1/token?grant_type=pkce',{auth_code:query.get('code'),code_verifier:config.verifier,redirect_uri:location.origin+location.pathname});
+    access=auth.access_token;refresh=auth.refresh_token;
+  }
+  if(!access||!refresh)return false;
+  history.replaceState(null,'',location.pathname);
   sessionStorage.removeItem('dragonfy-google-config');
   try{
     cloudBusy=true;cloudMessage='正在完成 Google 登入…';
     const user=await cloudRequest(config,'/auth/v1/user',null,access);
-    cloud={...config,...sessionInfo({user,access_token:access,refresh_token:refresh,expires_in:Number(params.get('expires_in'))||3600}),auto:false};
+    cloud={...config,...sessionInfo({user,access_token:access,refresh_token:refresh,expires_in:auth?.expires_in||Number(hash.get('expires_in'))||3600}),auto:false};
     storeCloud();versions=[];cloudConflict=false;cloudPending=false;await readVersions();
     cloudMessage='Google 登入成功，請確認雲端版本。';
   }catch(e){cloudMessage=e.message||'Google 登入失敗。'}finally{cloudBusy=false}
@@ -5000,7 +5008,7 @@ function reloadApp(){
 if(startedEmpty&&cloud.auto){cloud.auto=false;storeCloud()}
 cloudReady=true;
 if(storageFault){tab='cloud';alert('本機資料無法讀取。已保留原檔並停用寫入，請先下載原始資料或還原備份。')}
-if(location.hash.includes('access_token=')){
+if(location.hash.includes('access_token=')||new URLSearchParams(location.search).has('code')){
   tab='cloud';
   finishGoogleLogin().then(()=>{render();refreshVersions()}).catch(()=>render());
 }else{
