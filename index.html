@@ -4402,6 +4402,32 @@ function loginCloud(form){
     await readVersions();
   });
 }
+function loginCloudGoogle(form){
+  try{
+    const fields=new FormData(form),config={url:projectURL(fields.get('url')),key:fields.get('key').trim()};
+    if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error('只接受 sb_publishable_ 開頭的公開金鑰。');
+    sessionStorage.setItem('dragonfy-google-config',JSON.stringify(config));
+    const redirect=location.origin+location.pathname;
+    location.href=projectURL(config.url)+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redirect);
+  }catch(e){cloudMessage=e.message;paintCloud()}
+}
+async function finishGoogleLogin(){
+  if(!location.hash.includes('access_token='))return false;
+  const params=new URLSearchParams(location.hash.slice(1)),access=params.get('access_token'),refresh=params.get('refresh_token');
+  if(!access||!refresh)return false;
+  let config;try{config=JSON.parse(sessionStorage.getItem('dragonfy-google-config')||'null')}catch{}
+  if(!config)return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  sessionStorage.removeItem('dragonfy-google-config');
+  try{
+    cloudBusy=true;cloudMessage='正在完成 Google 登入…';
+    const user=await cloudRequest(config,'/auth/v1/user',null,access);
+    cloud={...config,...sessionInfo({user,access_token:access,refresh_token:refresh,expires_in:Number(params.get('expires_in'))||3600}),auto:false};
+    storeCloud();versions=[];cloudConflict=false;cloudPending=false;await readVersions();
+    cloudMessage='Google 登入成功，請確認雲端版本。';
+  }catch(e){cloudMessage=e.message||'Google 登入失敗。'}finally{cloudBusy=false}
+  return true;
+}
 function disconnectCloud(){
   if(cloudBusy||!confirm('登出並停止這台裝置的自動備份？本機及雲端資料會保留。'))return;
   clearTimeout(cloudTimer);clearTimeout(cloudRetry);
@@ -4534,7 +4560,7 @@ function cloudBody(){
     <label>公開金鑰<input name="key" value="${esc(cloud.key)}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="sb_publishable_…" required></label>
     <label>備份帳號<input name="email" type="email" autocomplete="username" inputmode="email" required></label>
     <label>備份使用者密碼（非資料庫密碼）<input name="password" type="password" autocomplete="current-password" required></label>
-    <button class="primary" type="submit">登入並查看備份</button></form>${local}`;
+    <button class="primary" type="submit">登入並查看備份</button><button class="secondary" type="button" onclick="loginCloudGoogle(this.form)">使用 Google 登入</button></form>${local}`;
   const emptyRemote=versions[0]&&(versions[0].training_count||versions[0].weight_count)&&!db.sessions.length&&!db.active&&!weightEntries().length;
   const desc=emptyRemote?'這台裝置還沒有紀錄，請從下方選擇要還原的雲端版本。':cloudConflict?'雲端出現其他版本。自動備份已暫停，請核對版本再決定。':'訓練、體重、器材及偏好會一併備份。離線時儲存在本機，連線且 App 開啟時再補傳。';
   return `<section class="panel stack">
@@ -4974,7 +5000,12 @@ function reloadApp(){
 if(startedEmpty&&cloud.auto){cloud.auto=false;storeCloud()}
 cloudReady=true;
 if(storageFault){tab='cloud';alert('本機資料無法讀取。已保留原檔並停用寫入，請先下載原始資料或還原備份。')}
+if(location.hash.includes('access_token=')){
+  tab='cloud';
+  finishGoogleLogin().then(()=>{render();refreshVersions()}).catch(()=>render());
+}else{
 render();
+}
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
   document.addEventListener('visibilitychange',()=>{
