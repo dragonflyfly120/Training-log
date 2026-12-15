@@ -4408,7 +4408,7 @@ function loginCloudGoogle(form){
     if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error('只接受 sb_publishable_ 開頭的公開金鑰。');
     sessionStorage.setItem('dragonfy-google-config',JSON.stringify(config));
     const redirect=location.origin+location.pathname;
-    location.href=projectURL(config.url)+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redirect);
+    location.href=projectURL(config.url)+'/auth/v1/authorize?provider=google&flow_type=implicit&redirect_to='+encodeURIComponent(redirect);
   }catch(e){cloudMessage=e.message;paintCloud()}
 }
 async function finishGoogleLogin(){
